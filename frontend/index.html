@@ -1,0 +1,4159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Gestão de Recebíveis</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        /* =====================================================
+           TELA DE ACESSO
+        ===================================================== */
+
+        .tela-acesso {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 20px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #eef2f6,
+                    #f8f9fb
+                );
+        }
+
+        .acesso-box {
+            width: 100%;
+            max-width: 420px;
+
+            background: white;
+            border-radius: 16px;
+
+            padding: 34px;
+
+            box-shadow:
+                0 15px 45px
+                rgba(0,0,0,0.12);
+        }
+
+        .acesso-box h1 {
+            font-size: 27px;
+            margin-bottom: 7px;
+        }
+
+        .acesso-box p {
+            color: #6b7280;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+
+        .acesso-label {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 7px;
+        }
+
+        .acesso-input {
+            width: 100%;
+            padding: 13px 14px;
+
+            border: 1px solid #cfd5dc;
+            border-radius: 8px;
+
+            outline: none;
+            font-size: 15px;
+        }
+
+        .acesso-input:focus {
+            border-color: #1565c0;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(21,101,192,0.10);
+        }
+
+        .acesso-botao {
+            width: 100%;
+
+            border: none;
+            background: #1f2937;
+            color: white;
+
+            padding: 13px;
+            border-radius: 8px;
+
+            margin-top: 14px;
+
+            font-size: 14px;
+            font-weight: bold;
+
+            cursor: pointer;
+        }
+
+        .acesso-botao:hover {
+            background: #111827;
+        }
+
+        .acesso-erro {
+            min-height: 18px;
+
+            margin-top: 12px;
+
+            font-size: 12px;
+            color: #c62828;
+
+            text-align: center;
+        }
+
+        .painel {
+            display: none;
+        }
+
+        /* =====================================================
+           PAINEL
+        ===================================================== */
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        .topo-principal {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .titulo h1 {
+            font-size: 30px;
+        }
+
+        .titulo p {
+            margin-top: 5px;
+            color: #666;
+        }
+
+        .btn-sair {
+            border: 1px solid #d0d5dd;
+            background: white;
+            color: #555;
+
+            padding: 8px 12px;
+            border-radius: 7px;
+
+            cursor: pointer;
+
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .btn-sair:hover {
+            background: #f3f4f6;
+        }
+
+        /* =====================================================
+           FILTROS
+        ===================================================== */
+
+        .filtros {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .filtro {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filtro label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        select,
+        .pesquisa input {
+            min-width: 220px;
+            padding: 10px;
+
+            border-radius: 6px;
+            border: 1px solid #ccc;
+
+            background: white;
+            outline: none;
+        }
+
+        /* =====================================================
+           CARDS
+        ===================================================== */
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+
+            border-radius: 10px;
+
+            box-shadow:
+                0 2px 8px rgba(0,0,0,0.06);
+
+            border: 2px solid transparent;
+        }
+
+        .card.clicavel {
+            cursor: pointer;
+
+            transition:
+                transform 0.15s ease,
+                box-shadow 0.15s ease;
+        }
+
+        .card.clicavel:hover {
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 5px 14px rgba(0,0,0,0.10);
+        }
+
+        .card.ativo {
+            border-color: #222;
+        }
+
+        .card .label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .card .valor {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .card.recebido {
+            border-left: 5px solid #2e7d32;
+        }
+
+        .card.aberto {
+            border-left: 5px solid #1565c0;
+        }
+
+        .card.vencido {
+            border-left: 5px solid #c62828;
+        }
+
+        .card.vencer {
+            border-left: 5px solid #ef6c00;
+        }
+
+        /* =====================================================
+           SEÇÃO CLIENTES
+        ===================================================== */
+
+        .secao {
+            background: white;
+
+            border-radius: 10px;
+
+            box-shadow:
+                0 2px 8px rgba(0,0,0,0.06);
+
+            overflow: hidden;
+
+            margin-bottom: 28px;
+        }
+
+        .secao-topo {
+            padding: 18px 20px;
+
+            border-bottom:
+                1px solid #eee;
+        }
+
+        .secao-topo-linha {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .secao-topo h2 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .secao-topo p {
+            font-size: 13px;
+            color: #777;
+        }
+
+        .btn-recolher {
+            width: 34px;
+            height: 34px;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            border: none;
+            border-radius: 7px;
+
+            background: transparent;
+            color: #555;
+
+            font-size: 17px;
+            cursor: pointer;
+
+            transition: transform 0.2s ease;
+        }
+
+        .secao.recolhida .btn-recolher {
+            transform: rotate(180deg);
+        }
+
+        .conteudo-clientes {
+            display: block;
+        }
+
+        .secao.recolhida .conteudo-clientes {
+            display: none;
+        }
+
+        .pesquisa {
+            margin-top: 15px;
+        }
+
+        .pesquisa input {
+            width: 100%;
+        }
+
+        /* =====================================================
+           CLIENTES
+        ===================================================== */
+
+        .cliente {
+            border-bottom:
+                1px solid #eee;
+        }
+
+        .cliente-resumo {
+            display: grid;
+
+            grid-template-columns:
+                minmax(280px, 2fr)
+                145px
+                1fr
+                1fr;
+
+            gap: 15px;
+
+            align-items: center;
+
+            padding: 16px 20px;
+
+            cursor: pointer;
+        }
+
+        .cliente-resumo:hover {
+            background: #f8f9fa;
+        }
+
+        .cliente-identificacao {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .seta {
+            width: 20px;
+
+            font-size: 15px;
+
+            color: #666;
+
+            transition:
+                transform 0.2s ease;
+        }
+
+        .cliente.aberto-detalhe .seta {
+            transform: rotate(90deg);
+        }
+
+        .cliente-nome {
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .cliente-info {
+            font-size: 12px;
+            color: #777;
+            margin-top: 4px;
+        }
+
+        .resumo-item {
+            text-align: right;
+        }
+
+        .resumo-item .rotulo {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 4px;
+        }
+
+        .resumo-item .numero {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .texto-recebido {
+            color: #2e7d32;
+        }
+
+        .texto-aberto {
+            color: #1565c0;
+        }
+
+        .texto-vencido {
+            color: #c62828;
+        }
+
+        /* =====================================================
+           BOTÃO PDF
+        ===================================================== */
+
+        .area-imprimir {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .btn-imprimir {
+            border: 1px solid #d0d5dd;
+            background: white;
+            color: #333;
+
+            border-radius: 7px;
+
+            padding: 8px 12px;
+
+            font-size: 11px;
+            font-weight: bold;
+
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-imprimir:hover {
+            background: #f2f4f7;
+        }
+
+        /* =====================================================
+           DETALHAMENTO
+        ===================================================== */
+
+        .cliente-detalhes {
+            display: none;
+
+            background: #fafafa;
+
+            padding:
+                0 20px 20px 52px;
+        }
+
+        .cliente.aberto-detalhe .cliente-detalhes {
+            display: block;
+        }
+
+        .tabela-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+
+            border-collapse:
+                collapse;
+
+            background: white;
+
+            min-width: 820px;
+        }
+
+        th {
+            text-align: left;
+
+            font-size: 11px;
+
+            color: #666;
+
+            background:
+                #f3f4f6;
+
+            padding:
+                11px 10px;
+
+            border-bottom:
+                1px solid #ddd;
+        }
+
+        td {
+            font-size: 12px;
+
+            padding:
+                11px 10px;
+
+            border-bottom:
+                1px solid #eee;
+        }
+
+        th.valor,
+        td.valor {
+            text-align: right;
+        }
+
+        .status {
+            display: inline-block;
+
+            padding: 5px 8px;
+
+            border-radius: 20px;
+
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .status.vencida {
+            color: #b71c1c;
+            background: #ffebee;
+        }
+
+        .status.vencer {
+            color: #e65100;
+            background: #fff3e0;
+        }
+
+        .sem-dados {
+            padding: 30px;
+
+            text-align: center;
+
+            color: #777;
+        }
+
+        /* =====================================================
+           GRÁFICOS
+        ===================================================== */
+
+        .graficos {
+            display: grid;
+
+            grid-template-columns:
+                minmax(0, 2fr)
+                minmax(300px, 1fr);
+
+            gap: 18px;
+
+            margin-bottom: 30px;
+        }
+
+        .grafico-card {
+            background: white;
+
+            border-radius: 10px;
+
+            box-shadow:
+                0 2px 8px rgba(0,0,0,0.06);
+
+            padding: 20px;
+        }
+
+        .grafico-cabecalho {
+            margin-bottom: 15px;
+        }
+
+        .grafico-cabecalho h3 {
+            font-size: 17px;
+            margin-bottom: 4px;
+        }
+
+        .grafico-cabecalho p {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .grafico-area {
+            width: 100%;
+            height: 310px;
+
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .legenda {
+            display: flex;
+            justify-content: center;
+
+            gap: 22px;
+
+            flex-wrap: wrap;
+
+            margin-top: 12px;
+
+            font-size: 12px;
+            color: #555;
+        }
+
+        .legenda-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legenda-cor {
+            width: 10px;
+            height: 10px;
+
+            border-radius: 3px;
+        }
+
+        .cor-faturado {
+            background: #1565c0;
+        }
+
+        .cor-recebido {
+            background: #2e7d32;
+        }
+
+        /* =====================================================
+           INADIMPLÊNCIA
+        ===================================================== */
+
+        .inadimplencia-conteudo {
+            min-height: 310px;
+
+            display: flex;
+            flex-direction: column;
+
+            justify-content: center;
+            align-items: center;
+        }
+
+        .rosca-container {
+            width: 190px;
+            height: 190px;
+
+            position: relative;
+
+            margin-bottom: 18px;
+        }
+
+        .rosca {
+            width: 100%;
+            height: 100%;
+
+            border-radius: 50%;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            background:
+                conic-gradient(
+                    #c62828 0deg,
+                    #c62828 0deg,
+                    #e9ecef 0deg,
+                    #e9ecef 360deg
+                );
+        }
+
+        .rosca::after {
+            content: "";
+
+            width: 125px;
+            height: 125px;
+
+            border-radius: 50%;
+
+            background: white;
+
+            position: absolute;
+        }
+
+        .rosca-centro {
+            position: absolute;
+            z-index: 2;
+
+            text-align: center;
+        }
+
+        .rosca-centro .percentual {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .rosca-centro .rotulo {
+            font-size: 10px;
+            color: #777;
+            margin-top: 3px;
+        }
+
+        .inadimplencia-valores {
+            width: 100%;
+
+            border-top:
+                1px solid #eee;
+
+            padding-top: 14px;
+        }
+
+        .inadimplencia-linha {
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            gap: 15px;
+
+            padding: 6px 0;
+
+            font-size: 12px;
+        }
+
+        .valor-recebido-grafico {
+            color: #2e7d32;
+        }
+
+        .valor-vencido-grafico {
+            color: #c62828;
+        }
+
+        /* =====================================================
+           RESPONSIVO
+        ===================================================== */
+
+        @media (max-width: 950px) {
+
+            .graficos {
+                grid-template-columns:
+                    1fr;
+            }
+        }
+
+        @media (max-width: 900px) {
+
+            .cards {
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+
+            .cliente-resumo {
+                grid-template-columns:
+                    1fr 1fr;
+            }
+
+            .cliente-identificacao {
+                grid-column:
+                    1 / -1;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            .container {
+                padding: 15px;
+            }
+
+            .cards {
+                grid-template-columns:
+                    1fr;
+            }
+
+            .cliente-resumo {
+                grid-template-columns:
+                    1fr;
+            }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<!-- =====================================================
+     ACESSO
+===================================================== -->
+
+<div
+    class="tela-acesso"
+    id="telaAcesso"
+>
+
+    <div class="acesso-box">
+
+        <h1>
+            Gestão de Recebíveis
+        </h1>
+
+        <p>
+            Informe a chave de acesso para entrar no painel.
+        </p>
+
+        <form id="formAcesso">
+
+            <label
+                class="acesso-label"
+                for="senhaAcesso"
+            >
+                Chave de acesso
+            </label>
+
+            <input
+                class="acesso-input"
+                type="password"
+                id="senhaAcesso"
+                placeholder="Digite a senha"
+                autocomplete="current-password"
+                required
+            >
+
+            <button
+                class="acesso-botao"
+                type="submit"
+            >
+                Entrar
+            </button>
+
+            <div
+                class="acesso-erro"
+                id="erroAcesso"
+            ></div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- =====================================================
+     PAINEL
+===================================================== -->
+
+<div
+    class="painel"
+    id="painel"
+>
+
+    <div class="container">
+
+        <div class="topo-principal">
+
+            <div class="titulo">
+
+                <h1>
+                    Gestão de Recebíveis
+                </h1>
+
+                <p>
+                    Painel de faturamento, recebimentos e inadimplência
+                </p>
+
+            </div>
+
+            <button
+                class="btn-sair"
+                onclick="sair()"
+            >
+                Sair
+            </button>
+
+        </div>
+
+        <!-- FILTROS -->
+
+        <div class="filtros">
+
+            <div class="filtro">
+
+                <label>
+                    Empresa
+                </label>
+
+                <select id="empresa">
+
+                    <option value="">
+                        Todas as empresas
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="filtro">
+
+                <label>
+                    Ano
+                </label>
+
+                <select id="ano">
+
+                    <option value="">
+                        Todos os anos
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="filtro">
+
+                <label>
+                    Mês
+                </label>
+
+                <select id="mes">
+
+                    <option value="">
+                        Todos os meses
+                    </option>
+
+                    <option value="1">Janeiro</option>
+                    <option value="2">Fevereiro</option>
+                    <option value="3">Março</option>
+                    <option value="4">Abril</option>
+                    <option value="5">Maio</option>
+                    <option value="6">Junho</option>
+                    <option value="7">Julho</option>
+                    <option value="8">Agosto</option>
+                    <option value="9">Setembro</option>
+                    <option value="10">Outubro</option>
+                    <option value="11">Novembro</option>
+                    <option value="12">Dezembro</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <!-- CARDS -->
+
+        <div class="cards">
+
+            <div
+                class="card recebido clicavel"
+                id="cardRecebido"
+                onclick="selecionarVisao('recebido')"
+            >
+
+                <div class="label">
+                    Total recebido
+                </div>
+
+                <div
+                    class="valor"
+                    id="totalRecebido"
+                >
+                    R$ 0,00
+                </div>
+
+            </div>
+
+            <div
+                class="card aberto clicavel ativo"
+                id="cardAberto"
+                onclick="selecionarVisao('aberto')"
+            >
+
+                <div class="label">
+                    Em aberto
+                </div>
+
+                <div
+                    class="valor"
+                    id="totalAberto"
+                >
+                    R$ 0,00
+                </div>
+
+            </div>
+
+            <div
+                class="card vencido"
+            >
+
+                <div class="label">
+                    Vencido
+                </div>
+
+                <div
+                    class="valor"
+                    id="totalVencido"
+                >
+                    R$ 0,00
+                </div>
+
+            </div>
+
+            <div
+                class="card vencer"
+            >
+
+                <div class="label">
+                    A vencer
+                </div>
+
+                <div
+                    class="valor"
+                    id="totalAVencer"
+                >
+                    R$ 0,00
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- CLIENTES -->
+
+        <div
+            class="secao"
+            id="secaoClientes"
+        >
+
+            <div class="secao-topo">
+
+                <div class="secao-topo-linha">
+
+                    <div>
+
+                        <h2 id="tituloLista">
+                            Pendências por cliente
+                        </h2>
+
+                        <p id="quantidadeClientes">
+                            Carregando...
+                        </p>
+
+                    </div>
+
+                    <button
+                        class="btn-recolher"
+                        onclick="alternarSecaoClientes()"
+                    >
+                        ▲
+                    </button>
+
+                </div>
+
+                <div class="conteudo-clientes">
+
+                    <div class="pesquisa">
+
+                        <input
+                            type="text"
+                            id="pesquisarCliente"
+                            placeholder="Pesquisar cliente..."
+                        >
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div
+                class="conteudo-clientes"
+                id="listaClientes"
+            >
+
+                <div class="sem-dados">
+                    Carregando...
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- GRÁFICOS -->
+
+        <div class="graficos">
+
+            <div class="grafico-card">
+
+                <div class="grafico-cabecalho">
+
+                    <h3>
+                        Faturamento × Recebimentos
+                    </h3>
+
+                    <p
+                        id="subtituloGraficoMensal"
+                    >
+                        Comparativo mensal
+                    </p>
+
+                </div>
+
+                <div class="grafico-area">
+
+                    <canvas
+                        id="graficoMensal"
+                    ></canvas>
+
+                </div>
+
+                <div class="legenda">
+
+                    <div class="legenda-item">
+
+                        <div
+                            class="legenda-cor cor-faturado"
+                        ></div>
+
+                        <span>
+                            Faturado
+                        </span>
+
+                    </div>
+
+                    <div class="legenda-item">
+
+                        <div
+                            class="legenda-cor cor-recebido"
+                        ></div>
+
+                        <span>
+                            Recebido
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="grafico-card">
+
+                <div class="grafico-cabecalho">
+
+                    <h3>
+                        Índice de Inadimplência
+                    </h3>
+
+                    <p>
+                        Situação atual da carteira
+                    </p>
+
+                </div>
+
+                <div class="inadimplencia-conteudo">
+
+                    <div class="rosca-container">
+
+                        <div
+                            class="rosca"
+                            id="roscaInadimplencia"
+                        ></div>
+
+                        <div class="rosca-centro">
+
+                            <div
+                                class="percentual"
+                                id="indiceInadimplencia"
+                            >
+                                0,00%
+                            </div>
+
+                            <div class="rotulo">
+                                INADIMPLÊNCIA
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="inadimplencia-valores">
+
+                        <div class="inadimplencia-linha">
+
+                            <span>
+                                Recebido acumulado
+                            </span>
+
+                            <strong
+                                class="valor-recebido-grafico"
+                                id="inadRecebido"
+                            >
+                                R$ 0,00
+                            </strong>
+
+                        </div>
+
+                        <div class="inadimplencia-linha">
+
+                            <span>
+                                Total vencido
+                            </span>
+
+                            <strong
+                                class="valor-vencido-grafico"
+                                id="inadVencido"
+                            >
+                                R$ 0,00
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+let visaoAtual = "aberto";
+
+let clientesCarregados = [];
+let clientesRenderizados = [];
+
+let dadosGraficoMensal = {
+    faturado: [],
+    recebido: []
+};
+
+// =====================================================
+// ACESSO
+// =====================================================
+
+async function verificarAcesso() {
+
+    try {
+
+        const resposta =
+            await fetch(
+                "/api/acesso/status"
+            );
+
+        const resultado =
+            await resposta.json();
+
+        if (
+            resultado.autenticado
+        ) {
+            liberarPainel();
+
+        } else {
+            mostrarLogin();
+        }
+
+    } catch (erro) {
+
+        mostrarLogin();
+
+    }
+}
+
+function mostrarLogin() {
+
+    document
+        .getElementById(
+            "telaAcesso"
+        )
+        .style.display =
+            "flex";
+
+    document
+        .getElementById(
+            "painel"
+        )
+        .style.display =
+            "none";
+}
+
+async function liberarPainel() {
+
+    document
+        .getElementById(
+            "telaAcesso"
+        )
+        .style.display =
+            "none";
+
+    document
+        .getElementById(
+            "painel"
+        )
+        .style.display =
+            "block";
+
+    await iniciarPainel();
+}
+
+document
+    .getElementById(
+        "formAcesso"
+    )
+    .addEventListener(
+        "submit",
+        async event => {
+
+            event.preventDefault();
+
+            const senha =
+                document
+                    .getElementById(
+                        "senhaAcesso"
+                    )
+                    .value;
+
+            const erro =
+                document
+                    .getElementById(
+                        "erroAcesso"
+                    );
+
+            erro.textContent =
+                "Verificando...";
+
+            try {
+
+                const resposta =
+                    await fetch(
+                        "/api/acesso",
+                        {
+                            method:
+                                "POST",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+
+                            body:
+                                JSON.stringify({
+                                    senha
+                                })
+                        }
+                    );
+
+                const resultado =
+                    await resposta.json();
+
+                if (
+                    !resposta.ok ||
+                    !resultado.sucesso
+                ) {
+
+                    erro.textContent =
+                        "Chave de acesso incorreta.";
+
+                    return;
+                }
+
+                erro.textContent =
+                    "";
+
+                document
+                    .getElementById(
+                        "senhaAcesso"
+                    )
+                    .value =
+                        "";
+
+                await liberarPainel();
+
+            } catch (erroFetch) {
+
+                erro.textContent =
+                    "Não foi possível conectar ao servidor.";
+
+            }
+        }
+    );
+
+async function sair() {
+
+    await fetch(
+        "/api/acesso/sair",
+        {
+            method:
+                "POST"
+        }
+    );
+
+    location.reload();
+}
+
+async function fetchProtegido(
+    url
+) {
+
+    const resposta =
+        await fetch(
+            url
+        );
+
+    if (
+        resposta.status ===
+        401
+    ) {
+
+        mostrarLogin();
+
+        throw new Error(
+            "Acesso não autorizado."
+        );
+    }
+
+    return resposta;
+}
+
+// =====================================================
+// FORMATAÇÃO
+// =====================================================
+
+function moeda(valor) {
+
+    return Number(
+        valor || 0
+    ).toLocaleString(
+        "pt-BR",
+        {
+            style:
+                "currency",
+
+            currency:
+                "BRL"
+        }
+    );
+}
+
+function percentual(valor) {
+
+    return Number(
+        valor || 0
+    ).toLocaleString(
+        "pt-BR",
+        {
+            minimumFractionDigits:
+                2,
+
+            maximumFractionDigits:
+                2
+        }
+    ) + "%";
+}
+
+function escaparHTML(texto) {
+
+    return String(
+        texto ?? ""
+    )
+    .replaceAll(
+        "&",
+        "&amp;"
+    )
+    .replaceAll(
+        "<",
+        "&lt;"
+    )
+    .replaceAll(
+        ">",
+        "&gt;"
+    )
+    .replaceAll(
+        '"',
+        "&quot;"
+    )
+    .replaceAll(
+        "'",
+        "&#039;"
+    );
+}
+
+// =====================================================
+// ANOS
+// =====================================================
+
+function preencherAnos(
+    anos
+) {
+
+    const selectAno =
+        document.getElementById(
+            "ano"
+        );
+
+    const selecionado =
+        selectAno.value;
+
+    selectAno.innerHTML =
+        `
+        <option value="">
+            Todos os anos
+        </option>
+        `;
+
+    anos.forEach(
+        ano => {
+
+            const option =
+                document.createElement(
+                    "option"
+                );
+
+            option.value =
+                ano;
+
+            option.textContent =
+                ano;
+
+            selectAno.appendChild(
+                option
+            );
+        }
+    );
+
+    if (
+        anos
+            .map(String)
+            .includes(
+                String(
+                    selecionado
+                )
+            )
+    ) {
+
+        selectAno.value =
+            selecionado;
+    }
+}
+
+// =====================================================
+// RESUMO
+// =====================================================
+
+async function carregarResumo() {
+
+    const empresa =
+        document
+            .getElementById(
+                "empresa"
+            )
+            .value;
+
+    const ano =
+        document
+            .getElementById(
+                "ano"
+            )
+            .value;
+
+    const mes =
+        document
+            .getElementById(
+                "mes"
+            )
+            .value;
+
+    const parametros =
+        new URLSearchParams();
+
+    if (empresa) {
+        parametros.set(
+            "empresa",
+            empresa
+        );
+    }
+
+    if (ano) {
+        parametros.set(
+            "ano",
+            ano
+        );
+    }
+
+    if (mes) {
+        parametros.set(
+            "mes",
+            mes
+        );
+    }
+
+    let url =
+        "/api/resumo";
+
+    if (
+        parametros.toString()
+    ) {
+
+        url +=
+            `?${parametros.toString()}`;
+    }
+
+    const resposta =
+        await fetchProtegido(
+            url
+        );
+
+    const resultado =
+        await resposta.json();
+
+    document
+        .getElementById(
+            "totalRecebido"
+        )
+        .textContent =
+            moeda(
+                resultado
+                    .resumo
+                    .totalRecebido
+            );
+
+    document
+        .getElementById(
+            "totalAberto"
+        )
+        .textContent =
+            moeda(
+                resultado
+                    .resumo
+                    .totalEmAberto
+            );
+
+    document
+        .getElementById(
+            "totalVencido"
+        )
+        .textContent =
+            moeda(
+                resultado
+                    .resumo
+                    .totalVencido
+            );
+
+    document
+        .getElementById(
+            "totalAVencer"
+        )
+        .textContent =
+            moeda(
+                resultado
+                    .resumo
+                    .totalAVencer
+            );
+
+    const selectEmpresa =
+        document
+            .getElementById(
+                "empresa"
+            );
+
+    if (
+        selectEmpresa
+            .options
+            .length ===
+        1
+    ) {
+
+        resultado.empresas
+            .forEach(
+                empresa => {
+
+                    const option =
+                        document.createElement(
+                            "option"
+                        );
+
+                    option.value =
+                        empresa;
+
+                    option.textContent =
+                        empresa;
+
+                    selectEmpresa.appendChild(
+                        option
+                    );
+                }
+            );
+    }
+
+    preencherAnos(
+        resultado.anos ||
+        []
+    );
+}
+
+// =====================================================
+// LISTA
+// =====================================================
+
+async function carregarLista() {
+
+    const empresa =
+        document
+            .getElementById(
+                "empresa"
+            )
+            .value;
+
+    const ano =
+        document
+            .getElementById(
+                "ano"
+            )
+            .value;
+
+    const mes =
+        document
+            .getElementById(
+                "mes"
+            )
+            .value;
+
+    const parametros =
+        new URLSearchParams();
+
+    if (empresa) {
+        parametros.set(
+            "empresa",
+            empresa
+        );
+    }
+
+    let rota;
+
+    if (
+        visaoAtual ===
+        "recebido"
+    ) {
+
+        rota =
+            "/api/recebimentos";
+
+        if (ano) {
+            parametros.set(
+                "ano",
+                ano
+            );
+        }
+
+        if (mes) {
+            parametros.set(
+                "mes",
+                mes
+            );
+        }
+
+    } else {
+
+        rota =
+            "/api/pendencias";
+
+    }
+
+    let url =
+        rota;
+
+    if (
+        parametros.toString()
+    ) {
+
+        url +=
+            `?${parametros.toString()}`;
+    }
+
+    const resposta =
+        await fetchProtegido(
+            url
+        );
+
+    const resultado =
+        await resposta.json();
+
+    clientesCarregados =
+        resultado.clientes ||
+        [];
+
+    renderizarClientes(
+        clientesCarregados
+    );
+}
+
+// =====================================================
+// VISÃO
+// =====================================================
+
+function selecionarVisao(
+    visao
+) {
+
+    visaoAtual =
+        visao;
+
+    document
+        .getElementById(
+            "cardRecebido"
+        )
+        .classList.remove(
+            "ativo"
+        );
+
+    document
+        .getElementById(
+            "cardAberto"
+        )
+        .classList.remove(
+            "ativo"
+        );
+
+    if (
+        visao ===
+        "recebido"
+    ) {
+
+        document
+            .getElementById(
+                "cardRecebido"
+            )
+            .classList.add(
+                "ativo"
+            );
+
+        document
+            .getElementById(
+                "tituloLista"
+            )
+            .textContent =
+                "Recebimentos por cliente";
+
+    } else {
+
+        document
+            .getElementById(
+                "cardAberto"
+            )
+            .classList.add(
+                "ativo"
+            );
+
+        document
+            .getElementById(
+                "tituloLista"
+            )
+            .textContent =
+                "Pendências por cliente";
+    }
+
+    carregarLista();
+}
+
+function alternarSecaoClientes() {
+
+    document
+        .getElementById(
+            "secaoClientes"
+        )
+        .classList.toggle(
+            "recolhida"
+        );
+}
+
+// =====================================================
+// RENDER CLIENTES
+// =====================================================
+
+function renderizarClientes(
+    clientes
+) {
+
+    clientesRenderizados =
+        clientes;
+
+    const lista =
+        document
+            .getElementById(
+                "listaClientes"
+            );
+
+    const quantidade =
+        document
+            .getElementById(
+                "quantidadeClientes"
+            );
+
+    quantidade.textContent =
+        visaoAtual ===
+        "recebido"
+            ?
+            `${clientes.length} cliente(s) com recebimentos`
+            :
+            `${clientes.length} cliente(s) com saldo em aberto`;
+
+    if (
+        clientes.length ===
+        0
+    ) {
+
+        lista.innerHTML =
+            `
+            <div class="sem-dados">
+                Nenhum registro encontrado.
+            </div>
+            `;
+
+        return;
+    }
+
+    lista.innerHTML =
+        clientes
+            .map(
+                (
+                    cliente,
+                    indice
+                ) =>
+                    visaoAtual ===
+                    "recebido"
+                        ?
+                        criarRecebidoHTML(
+                            cliente,
+                            indice
+                        )
+                        :
+                        criarPendenteHTML(
+                            cliente,
+                            indice
+                        )
+            )
+            .join("");
+}
+
+function criarBotaoPDF(
+    indice
+) {
+
+    return `
+        <div class="area-imprimir">
+
+            <button
+                class="btn-imprimir"
+                onclick="
+                    event.stopPropagation();
+                    imprimirCliente(${indice});
+                "
+            >
+                🖨 Imprimir / PDF
+            </button>
+
+        </div>
+    `;
+}
+
+function criarRecebidoHTML(
+    cliente,
+    indice
+) {
+
+    const notas =
+        cliente.notas
+            .map(
+                nota => `
+                <tr>
+
+                    <td>
+                        ${escaparHTML(
+                            nota.NF
+                        )}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(
+                            nota.DATA_EMISSAO
+                        )}
+                    </td>
+
+                    <td>
+                        ${escaparHTML(
+                            nota.DATA_RECEBIMENTO
+                        )}
+                    </td>
+
+                    <td class="valor">
+                        ${moeda(
+                            nota.VALOR_NF
+                        )}
+                    </td>
+
+                    <td class="valor">
+                        ${moeda(
+                            nota.VALOR_RECEBIDO
+                        )}
+                    </td>
+
+                </tr>
+                `
+            )
+            .join("");
+
+    return `
+        <div
+            class="cliente"
+            id="cliente-${indice}"
+        >
+
+            <div
+                class="cliente-resumo"
+                onclick="
+                    alternarCliente(
+                        'cliente-${indice}'
+                    )
+                "
+            >
+
+                <div
+                    class="cliente-identificacao"
+                >
+
+                    <div class="seta">
+                        ▶
+                    </div>
+
+                    <div>
+
+                        <div class="cliente-nome">
+                            ${escaparHTML(
+                                cliente.cliente
+                            )}
+                        </div>
+
+                        <div class="cliente-info">
+                            ${cliente.quantidadeNotas}
+                            nota(s) recebida(s)
+                        </div>
+
+                    </div>
+
+                </div>
+
+                ${criarBotaoPDF(
+                    indice
+                )}
+
+                <div
+                    class="resumo-item"
+                >
+
+                    <div class="rotulo">
+                        RECEBIDO
+                    </div>
+
+                    <div
+                        class="numero texto-recebido"
+                    >
+                        ${moeda(
+                            cliente.totalRecebido
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="resumo-item"
+                >
+
+                    <div class="rotulo">
+                        NOTAS
+                    </div>
+
+                    <div class="numero">
+                        ${cliente.quantidadeNotas}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div
+                class="cliente-detalhes"
+            >
+
+                <div
+                    class="tabela-container"
+                >
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    NF
+                                </th>
+
+                                <th>
+                                    Emissão
+                                </th>
+
+                                <th>
+                                    Recebimento
+                                </th>
+
+                                <th class="valor">
+                                    Valor NF
+                                </th>
+
+                                <th class="valor">
+                                    Recebido
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+                            ${notas}
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    `;
+}
+
+function criarPendenteHTML(
+    cliente,
+    indice
+) {
+
+    const notas =
+        cliente.notas
+            .map(
+                nota => {
+
+                    const status =
+                        nota.VENCIDA
+                            ?
+                            `<span class="status vencida">
+                                VENCIDA
+                             </span>`
+                            :
+                            `<span class="status vencer">
+                                A VENCER
+                             </span>`;
+
+                    const atraso =
+                        nota.VENCIDA
+                            ?
+                            `${nota.DIAS_ATRASO} dias`
+                            :
+                            "-";
+
+                    return `
+                        <tr>
+
+                            <td>
+                                ${escaparHTML(
+                                    nota.NF
+                                )}
+                            </td>
+
+                            <td>
+                                ${escaparHTML(
+                                    nota.DATA_EMISSAO
+                                )}
+                            </td>
+
+                            <td>
+                                ${escaparHTML(
+                                    nota.DATA_VENCIMENTO
+                                )}
+                            </td>
+
+                            <td class="valor">
+                                ${moeda(
+                                    nota.VALOR_NF
+                                )}
+                            </td>
+
+                            <td class="valor">
+                                ${moeda(
+                                    nota.VALOR_RECEBIDO
+                                )}
+                            </td>
+
+                            <td class="valor">
+                                ${moeda(
+                                    nota.SALDO
+                                )}
+                            </td>
+
+                            <td>
+                                ${status}
+                            </td>
+
+                            <td>
+                                ${atraso}
+                            </td>
+
+                        </tr>
+                    `;
+                }
+            )
+            .join("");
+
+    return `
+        <div
+            class="cliente"
+            id="cliente-${indice}"
+        >
+
+            <div
+                class="cliente-resumo"
+                onclick="
+                    alternarCliente(
+                        'cliente-${indice}'
+                    )
+                "
+            >
+
+                <div
+                    class="cliente-identificacao"
+                >
+
+                    <div class="seta">
+                        ▶
+                    </div>
+
+                    <div>
+
+                        <div class="cliente-nome">
+                            ${escaparHTML(
+                                cliente.cliente
+                            )}
+                        </div>
+
+                        <div class="cliente-info">
+                            ${cliente.quantidadeNotas}
+                            nota(s)
+                        </div>
+
+                    </div>
+
+                </div>
+
+                ${criarBotaoPDF(
+                    indice
+                )}
+
+                <div
+                    class="resumo-item"
+                >
+
+                    <div class="rotulo">
+                        EM ABERTO
+                    </div>
+
+                    <div
+                        class="numero texto-aberto"
+                    >
+                        ${moeda(
+                            cliente.totalEmAberto
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="resumo-item"
+                >
+
+                    <div class="rotulo">
+                        VENCIDO
+                    </div>
+
+                    <div
+                        class="numero texto-vencido"
+                    >
+                        ${moeda(
+                            cliente.totalVencido
+                        )}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div
+                class="cliente-detalhes"
+            >
+
+                <div
+                    class="tabela-container"
+                >
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>NF</th>
+
+                                <th>
+                                    Emissão
+                                </th>
+
+                                <th>
+                                    Vencimento
+                                </th>
+
+                                <th class="valor">
+                                    Valor NF
+                                </th>
+
+                                <th class="valor">
+                                    Recebido
+                                </th>
+
+                                <th class="valor">
+                                    Saldo
+                                </th>
+
+                                <th>
+                                    Status
+                                </th>
+
+                                <th>
+                                    Atraso
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+                            ${notas}
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+    `;
+}
+
+function alternarCliente(
+    id
+) {
+
+    document
+        .getElementById(
+            id
+        )
+        .classList.toggle(
+            "aberto-detalhe"
+        );
+}
+
+// =====================================================
+// GRÁFICOS
+// =====================================================
+
+async function carregarGraficos() {
+
+    const empresa =
+        document
+            .getElementById(
+                "empresa"
+            )
+            .value;
+
+    const ano =
+        document
+            .getElementById(
+                "ano"
+            )
+            .value;
+
+    const parametros =
+        new URLSearchParams();
+
+    if (empresa) {
+
+        parametros.set(
+            "empresa",
+            empresa
+        );
+    }
+
+    if (ano) {
+
+        parametros.set(
+            "ano",
+            ano
+        );
+    }
+
+    let url =
+        "/api/graficos";
+
+    if (
+        parametros.toString()
+    ) {
+
+        url +=
+            `?${parametros.toString()}`;
+    }
+
+    const resposta =
+        await fetchProtegido(
+            url
+        );
+
+    const resultado =
+        await resposta.json();
+
+    dadosGraficoMensal =
+        resultado.mensal;
+
+    document
+        .getElementById(
+            "subtituloGraficoMensal"
+        )
+        .textContent =
+            resultado.anoGrafico
+                ?
+                `Comparativo mensal • ${resultado.anoGrafico}`
+                :
+                "Sem dados disponíveis";
+
+    atualizarInadimplencia(
+        resultado.inadimplencia
+    );
+
+    desenharGraficoMensal();
+}
+
+function moedaCompacta(
+    valor
+) {
+
+    const numero =
+        Number(
+            valor || 0
+        );
+
+    if (
+        Math.abs(numero) >=
+        1000000
+    ) {
+
+        return (
+            "R$ " +
+            (
+                numero /
+                1000000
+            ).toLocaleString(
+                "pt-BR",
+                {
+                    maximumFractionDigits:
+                        1
+                }
+            ) +
+            " mi"
+        );
+    }
+
+    if (
+        Math.abs(numero) >=
+        1000
+    ) {
+
+        return (
+            "R$ " +
+            (
+                numero /
+                1000
+            ).toLocaleString(
+                "pt-BR",
+                {
+                    maximumFractionDigits:
+                        0
+                }
+            ) +
+            " mil"
+        );
+    }
+
+    return moeda(
+        numero
+    );
+}
+
+function desenharGraficoMensal() {
+
+    const canvas =
+        document
+            .getElementById(
+                "graficoMensal"
+            );
+
+    const container =
+        canvas.parentElement;
+
+    const largura =
+        container.clientWidth;
+
+    const altura =
+        container.clientHeight;
+
+    const proporcao =
+        window.devicePixelRatio ||
+        1;
+
+    canvas.width =
+        largura *
+        proporcao;
+
+    canvas.height =
+        altura *
+        proporcao;
+
+    canvas.style.width =
+        `${largura}px`;
+
+    canvas.style.height =
+        `${altura}px`;
+
+    const ctx =
+        canvas.getContext(
+            "2d"
+        );
+
+    ctx.scale(
+        proporcao,
+        proporcao
+    );
+
+    ctx.clearRect(
+        0,
+        0,
+        largura,
+        altura
+    );
+
+    const meses = [
+        "Jan",
+        "Fev",
+        "Mar",
+        "Abr",
+        "Mai",
+        "Jun",
+        "Jul",
+        "Ago",
+        "Set",
+        "Out",
+        "Nov",
+        "Dez"
+    ];
+
+    const faturado =
+        dadosGraficoMensal
+            .faturado ||
+        [];
+
+    const recebido =
+        dadosGraficoMensal
+            .recebido ||
+        [];
+
+    const maiorValor =
+        Math.max(
+            ...faturado,
+            ...recebido,
+            1
+        );
+
+    const margemEsquerda =
+        72;
+
+    const margemDireita =
+        14;
+
+    const margemTopo =
+        15;
+
+    const margemBaixo =
+        38;
+
+    const areaLargura =
+        largura -
+        margemEsquerda -
+        margemDireita;
+
+    const areaAltura =
+        altura -
+        margemTopo -
+        margemBaixo;
+
+    const linhas =
+        5;
+
+    ctx.font =
+        "10px Arial";
+
+    ctx.textAlign =
+        "right";
+
+    ctx.textBaseline =
+        "middle";
+
+    for (
+        let i = 0;
+        i <= linhas;
+        i++
+    ) {
+
+        const p =
+            i /
+            linhas;
+
+        const y =
+            margemTopo +
+            areaAltura *
+            p;
+
+        const valor =
+            maiorValor *
+            (
+                1 -
+                p
+            );
+
+        ctx.beginPath();
+
+        ctx.strokeStyle =
+            "#e7e9ec";
+
+        ctx.moveTo(
+            margemEsquerda,
+            y
+        );
+
+        ctx.lineTo(
+            largura -
+            margemDireita,
+            y
+        );
+
+        ctx.stroke();
+
+        ctx.fillStyle =
+            "#777";
+
+        ctx.fillText(
+            moedaCompacta(
+                valor
+            ),
+            margemEsquerda -
+            8,
+            y
+        );
+    }
+
+    const larguraGrupo =
+        areaLargura /
+        12;
+
+    const larguraBarra =
+        Math.min(
+            18,
+            larguraGrupo *
+            0.28
+        );
+
+    for (
+        let i = 0;
+        i < 12;
+        i++
+    ) {
+
+        const centroX =
+            margemEsquerda +
+            larguraGrupo *
+            i +
+            larguraGrupo /
+            2;
+
+        const valorFaturado =
+            faturado[i] ||
+            0;
+
+        const valorRecebido =
+            recebido[i] ||
+            0;
+
+        const alturaFaturado =
+            (
+                valorFaturado /
+                maiorValor
+            ) *
+            areaAltura;
+
+        const alturaRecebido =
+            (
+                valorRecebido /
+                maiorValor
+            ) *
+            areaAltura;
+
+        const baseY =
+            margemTopo +
+            areaAltura;
+
+        ctx.fillStyle =
+            "#1565c0";
+
+        ctx.fillRect(
+            centroX -
+            larguraBarra -
+            2,
+            baseY -
+            alturaFaturado,
+            larguraBarra,
+            alturaFaturado
+        );
+
+        ctx.fillStyle =
+            "#2e7d32";
+
+        ctx.fillRect(
+            centroX +
+            2,
+            baseY -
+            alturaRecebido,
+            larguraBarra,
+            alturaRecebido
+        );
+
+        ctx.fillStyle =
+            "#666";
+
+        ctx.font =
+            "10px Arial";
+
+        ctx.textAlign =
+            "center";
+
+        ctx.textBaseline =
+            "top";
+
+        ctx.fillText(
+            meses[i],
+            centroX,
+            baseY +
+            10
+        );
+    }
+}
+
+function atualizarInadimplencia(
+    dados
+) {
+
+    const indice =
+        Math.max(
+            0,
+            Math.min(
+                100,
+                Number(
+                    dados.indice ||
+                    0
+                )
+            )
+        );
+
+    const graus =
+        (
+            indice /
+            100
+        ) *
+        360;
+
+    document
+        .getElementById(
+            "roscaInadimplencia"
+        )
+        .style.background =
+            `
+            conic-gradient(
+                #c62828 0deg,
+                #c62828 ${graus}deg,
+                #e9ecef ${graus}deg,
+                #e9ecef 360deg
+            )
+            `;
+
+    document
+        .getElementById(
+            "indiceInadimplencia"
+        )
+        .textContent =
+            percentual(
+                indice
+            );
+
+    document
+        .getElementById(
+            "inadRecebido"
+        )
+        .textContent =
+            moeda(
+                dados.recebido
+            );
+
+    document
+        .getElementById(
+            "inadVencido"
+        )
+        .textContent =
+            moeda(
+                dados.vencido
+            );
+}
+
+// =====================================================
+// PESQUISA
+// =====================================================
+
+function pesquisarCliente() {
+
+    const pesquisa =
+        document
+            .getElementById(
+                "pesquisarCliente"
+            )
+            .value
+            .trim()
+            .toLowerCase();
+
+    if (!pesquisa) {
+
+        renderizarClientes(
+            clientesCarregados
+        );
+
+        return;
+    }
+
+    const filtrados =
+        clientesCarregados
+            .filter(
+                cliente =>
+                    cliente.cliente
+                        .toLowerCase()
+                        .includes(
+                            pesquisa
+                        )
+            );
+
+    renderizarClientes(
+        filtrados
+    );
+}
+
+// =====================================================
+// IMPRESSÃO - LAYOUT RESTAURADO
+// =====================================================
+
+function imprimirCliente(
+    indice
+) {
+
+    const cliente =
+        clientesRenderizados[
+            indice
+        ];
+
+    if (!cliente) {
+        return;
+    }
+
+    const empresaSelect =
+        document
+            .getElementById(
+                "empresa"
+            );
+
+    const empresa =
+        empresaSelect.value
+            ?
+            empresaSelect.options[
+                empresaSelect.selectedIndex
+            ].text
+            :
+            "Todas as empresas";
+
+    const ano =
+        document
+            .getElementById(
+                "ano"
+            )
+            .value;
+
+    const mesSelect =
+        document
+            .getElementById(
+                "mes"
+            );
+
+    const mes =
+        mesSelect.value
+            ?
+            mesSelect.options[
+                mesSelect.selectedIndex
+            ].text
+            :
+            "";
+
+    const agora =
+        new Date();
+
+    const dataRelatorio =
+        agora.toLocaleDateString(
+            "pt-BR"
+        );
+
+    const dataHora =
+        agora.toLocaleString(
+            "pt-BR",
+            {
+                dateStyle:
+                    "short",
+
+                timeStyle:
+                    "short"
+            }
+        );
+
+    if (
+        visaoAtual ===
+        "recebido"
+    ) {
+
+        imprimirRelatorioRecebidos(
+            cliente,
+            empresa,
+            ano,
+            mes,
+            dataRelatorio,
+            dataHora
+        );
+
+    } else {
+
+        imprimirRelatorioPendencias(
+            cliente,
+            empresa,
+            dataRelatorio,
+            dataHora
+        );
+    }
+}
+
+// =====================================================
+// CSS DO RELATÓRIO
+// =====================================================
+
+function estiloRelatorio() {
+
+    return `
+        <style>
+
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+
+            * {
+                box-sizing:
+                    border-box;
+            }
+
+            body {
+                font-family:
+                    Arial,
+                    sans-serif;
+
+                color:
+                    #222;
+
+                margin:
+                    0;
+
+                font-size:
+                    11px;
+
+                background:
+                    white;
+            }
+
+            .cabecalho {
+                display:
+                    flex;
+
+                justify-content:
+                    space-between;
+
+                align-items:
+                    flex-start;
+
+                border-bottom:
+                    2px solid #222;
+
+                padding-bottom:
+                    10px;
+
+                margin-bottom:
+                    15px;
+            }
+
+            .cabecalho h1 {
+                margin:
+                    0;
+
+                font-size:
+                    25px;
+            }
+
+            .cabecalho h2 {
+                margin:
+                    4px 0 0 0;
+
+                font-size:
+                    15px;
+
+                font-weight:
+                    normal;
+
+                color:
+                    #444;
+            }
+
+            .data-hora {
+                font-size:
+                    9px;
+
+                color:
+                    #555;
+
+                text-align:
+                    right;
+            }
+
+            .informacoes {
+                display:
+                    grid;
+
+                grid-template-columns:
+                    1fr;
+
+                gap:
+                    5px;
+
+                margin-bottom:
+                    15px;
+            }
+
+            .info-linha {
+                display:
+                    flex;
+
+                gap:
+                    8px;
+            }
+
+            .info-linha strong {
+                width:
+                    110px;
+            }
+
+            /* =============================
+               CARDS DO RELATÓRIO
+            ============================= */
+
+            .cards-relatorio {
+                display:
+                    grid;
+
+                grid-template-columns:
+                    repeat(
+                        4,
+                        1fr
+                    );
+
+                gap:
+                    10px;
+
+                margin-bottom:
+                    18px;
+            }
+
+            .card-relatorio {
+                min-height:
+                    78px;
+
+                border:
+                    1px solid #ddd;
+
+                border-radius:
+                    7px;
+
+                padding:
+                    12px;
+
+                display:
+                    flex;
+
+                flex-direction:
+                    column;
+
+                justify-content:
+                    center;
+
+                page-break-inside:
+                    avoid;
+            }
+
+            .card-relatorio .rotulo {
+                font-size:
+                    9px;
+
+                font-weight:
+                    bold;
+
+                margin-bottom:
+                    8px;
+
+                text-transform:
+                    uppercase;
+            }
+
+            .card-relatorio .valor {
+                font-size:
+                    19px;
+
+                font-weight:
+                    bold;
+            }
+
+            .card-azul {
+                border-color:
+                    #9fc5ff;
+
+                background:
+                    #f5f9ff;
+            }
+
+            .card-azul .rotulo,
+            .card-azul .valor {
+                color:
+                    #1565c0;
+            }
+
+            .card-vermelho {
+                border-color:
+                    #ffaaaa;
+
+                background:
+                    #fff7f7;
+            }
+
+            .card-vermelho .rotulo,
+            .card-vermelho .valor {
+                color:
+                    #c62828;
+            }
+
+            .card-laranja {
+                border-color:
+                    #ffc887;
+
+                background:
+                    #fffaf4;
+            }
+
+            .card-laranja .rotulo,
+            .card-laranja .valor {
+                color:
+                    #ef6c00;
+            }
+
+            .card-verde {
+                border-color:
+                    #a8d8ae;
+
+                background:
+                    #f6fff7;
+            }
+
+            .card-verde .rotulo,
+            .card-verde .valor {
+                color:
+                    #2e7d32;
+            }
+
+            /* =============================
+               TABELA
+            ============================= */
+
+            table {
+                width:
+                    100%;
+
+                border-collapse:
+                    collapse;
+
+                table-layout:
+                    fixed;
+            }
+
+            thead {
+                display:
+                    table-header-group;
+            }
+
+            tr {
+                page-break-inside:
+                    avoid;
+            }
+
+            th {
+                background:
+                    #f0f1f3;
+
+                border:
+                    1px solid #ccc;
+
+                padding:
+                    7px 6px;
+
+                font-size:
+                    9px;
+
+                font-weight:
+                    bold;
+
+                text-align:
+                    center;
+            }
+
+            td {
+                border:
+                    1px solid #d5d5d5;
+
+                padding:
+                    7px 6px;
+
+                font-size:
+                    9px;
+            }
+
+            .numero {
+                text-align:
+                    right;
+            }
+
+            .centro {
+                text-align:
+                    center;
+            }
+
+            .saldo {
+                font-weight:
+                    bold;
+            }
+
+            .status-vencida {
+                color:
+                    #c62828;
+
+                font-weight:
+                    bold;
+            }
+
+            .status-vencer {
+                color:
+                    #ef6c00;
+
+                font-weight:
+                    bold;
+            }
+
+            .rodape {
+                margin-top:
+                    12px;
+
+                font-size:
+                    8px;
+
+                color:
+                    #666;
+
+                text-align:
+                    right;
+            }
+
+        </style>
+    `;
+}
+
+// =====================================================
+// RELATÓRIO PENDÊNCIAS
+// =====================================================
+
+function imprimirRelatorioPendencias(
+    cliente,
+    empresa,
+    dataRelatorio,
+    dataHora
+) {
+
+    const linhas =
+        cliente.notas
+            .map(
+                nota => {
+
+                    const status =
+                        nota.VENCIDA
+                            ?
+                            "VENCIDA"
+                            :
+                            "A VENCER";
+
+                    const classeStatus =
+                        nota.VENCIDA
+                            ?
+                            "status-vencida"
+                            :
+                            "status-vencer";
+
+                    const atraso =
+                        nota.VENCIDA
+                            ?
+                            `${nota.DIAS_ATRASO} dias`
+                            :
+                            "-";
+
+                    return `
+                        <tr>
+
+                            <td class="centro">
+                                ${escaparHTML(
+                                    nota.NF
+                                )}
+                            </td>
+
+                            <td class="centro">
+                                ${escaparHTML(
+                                    nota.DATA_EMISSAO
+                                )}
+                            </td>
+
+                            <td class="centro">
+                                ${escaparHTML(
+                                    nota.DATA_VENCIMENTO
+                                )}
+                            </td>
+
+                            <td class="numero">
+                                ${moeda(
+                                    nota.VALOR_NF
+                                )}
+                            </td>
+
+                            <td class="numero">
+                                ${moeda(
+                                    nota.VALOR_RECEBIDO
+                                )}
+                            </td>
+
+                            <td class="numero saldo">
+                                ${moeda(
+                                    nota.SALDO
+                                )}
+                            </td>
+
+                            <td
+                                class="centro ${classeStatus}"
+                            >
+                                ${status}
+                            </td>
+
+                            <td class="centro">
+                                ${atraso}
+                            </td>
+
+                        </tr>
+                    `;
+                }
+            )
+            .join("");
+
+    const html =
+        `
+        <!DOCTYPE html>
+
+        <html lang="pt-BR">
+
+        <head>
+
+            <meta charset="UTF-8">
+
+            <title>
+                Gestão de Recebíveis -
+                ${escaparHTML(
+                    cliente.cliente
+                )}
+            </title>
+
+            ${estiloRelatorio()}
+
+        </head>
+
+        <body>
+
+            <div class="cabecalho">
+
+                <div>
+
+                    <h1>
+                        Gestão de Recebíveis
+                    </h1>
+
+                    <h2>
+                        Relatório de Contas a Receber
+                    </h2>
+
+                </div>
+
+                <div class="data-hora">
+                    ${dataHora}
+                </div>
+
+            </div>
+
+            <div class="informacoes">
+
+                <div class="info-linha">
+
+                    <strong>
+                        Empresa:
+                    </strong>
+
+                    <span>
+                        ${escaparHTML(
+                            empresa
+                        )}
+                    </span>
+
+                </div>
+
+                <div class="info-linha">
+
+                    <strong>
+                        Cliente:
+                    </strong>
+
+                    <span>
+                        ${escaparHTML(
+                            cliente.cliente
+                        )}
+                    </span>
+
+                </div>
+
+                <div class="info-linha">
+
+                    <strong>
+                        Data relatório:
+                    </strong>
+
+                    <span>
+                        ${dataRelatorio}
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div class="cards-relatorio">
+
+                <div
+                    class="
+                        card-relatorio
+                        card-azul
+                    "
+                >
+
+                    <div class="rotulo">
+                        Em aberto
+                    </div>
+
+                    <div class="valor">
+                        ${moeda(
+                            cliente.totalEmAberto
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="
+                        card-relatorio
+                        card-vermelho
+                    "
+                >
+
+                    <div class="rotulo">
+                        Vencido
+                    </div>
+
+                    <div class="valor">
+                        ${moeda(
+                            cliente.totalVencido
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="
+                        card-relatorio
+                        card-laranja
+                    "
+                >
+
+                    <div class="rotulo">
+                        A vencer
+                    </div>
+
+                    <div class="valor">
+                        ${moeda(
+                            cliente.totalAVencer
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="
+                        card-relatorio
+                        card-verde
+                    "
+                >
+
+                    <div class="rotulo">
+                        Notas em aberto
+                    </div>
+
+                    <div class="valor">
+                        ${cliente.quantidadeNotas}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th style="width:7%">
+                            NF
+                        </th>
+
+                        <th style="width:12%">
+                            Emissão
+                        </th>
+
+                        <th style="width:12%">
+                            Vencimento
+                        </th>
+
+                        <th style="width:16%">
+                            Valor NF
+                        </th>
+
+                        <th style="width:14%">
+                            Recebido
+                        </th>
+
+                        <th style="width:16%">
+                            Saldo
+                        </th>
+
+                        <th style="width:12%">
+                            Status
+                        </th>
+
+                        <th style="width:11%">
+                            Atraso
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+                    ${linhas}
+                </tbody>
+
+            </table>
+
+            <div class="rodape">
+                Relatório gerado pelo Gestão de Recebíveis em
+                ${dataRelatorio}
+            </div>
+
+        </body>
+
+        </html>
+        `;
+
+    abrirImpressao(
+        html
+    );
+}
+
+// =====================================================
+// RELATÓRIO RECEBIDOS
+// =====================================================
+
+function imprimirRelatorioRecebidos(
+    cliente,
+    empresa,
+    ano,
+    mes,
+    dataRelatorio,
+    dataHora
+) {
+
+    let periodo =
+        "Todos os períodos";
+
+    if (
+        ano &&
+        mes
+    ) {
+
+        periodo =
+            `${mes} de ${ano}`;
+
+    } else if (
+        ano
+    ) {
+
+        periodo =
+            `Ano ${ano}`;
+
+    } else if (
+        mes
+    ) {
+
+        periodo =
+            `${mes} - todos os anos`;
+    }
+
+    const linhas =
+        cliente.notas
+            .map(
+                nota => `
+                <tr>
+
+                    <td class="centro">
+                        ${escaparHTML(
+                            nota.NF
+                        )}
+                    </td>
+
+                    <td class="centro">
+                        ${escaparHTML(
+                            nota.DATA_EMISSAO
+                        )}
+                    </td>
+
+                    <td class="centro">
+                        ${escaparHTML(
+                            nota.DATA_RECEBIMENTO
+                        )}
+                    </td>
+
+                    <td class="numero">
+                        ${moeda(
+                            nota.VALOR_NF
+                        )}
+                    </td>
+
+                    <td class="numero saldo">
+                        ${moeda(
+                            nota.VALOR_RECEBIDO
+                        )}
+                    </td>
+
+                </tr>
+                `
+            )
+            .join("");
+
+    const html =
+        `
+        <!DOCTYPE html>
+
+        <html lang="pt-BR">
+
+        <head>
+
+            <meta charset="UTF-8">
+
+            <title>
+                Gestão de Recebíveis -
+                ${escaparHTML(
+                    cliente.cliente
+                )}
+            </title>
+
+            ${estiloRelatorio()}
+
+            <style>
+
+                .cards-recebidos {
+                    grid-template-columns:
+                        repeat(2, 1fr);
+
+                    max-width:
+                        600px;
+                }
+
+            </style>
+
+        </head>
+
+        <body>
+
+            <div class="cabecalho">
+
+                <div>
+
+                    <h1>
+                        Gestão de Recebíveis
+                    </h1>
+
+                    <h2>
+                        Relatório de Recebimentos
+                    </h2>
+
+                </div>
+
+                <div class="data-hora">
+                    ${dataHora}
+                </div>
+
+            </div>
+
+            <div class="informacoes">
+
+                <div class="info-linha">
+
+                    <strong>
+                        Empresa:
+                    </strong>
+
+                    <span>
+                        ${escaparHTML(
+                            empresa
+                        )}
+                    </span>
+
+                </div>
+
+                <div class="info-linha">
+
+                    <strong>
+                        Cliente:
+                    </strong>
+
+                    <span>
+                        ${escaparHTML(
+                            cliente.cliente
+                        )}
+                    </span>
+
+                </div>
+
+                <div class="info-linha">
+
+                    <strong>
+                        Período:
+                    </strong>
+
+                    <span>
+                        ${escaparHTML(
+                            periodo
+                        )}
+                    </span>
+
+                </div>
+
+                <div class="info-linha">
+
+                    <strong>
+                        Data relatório:
+                    </strong>
+
+                    <span>
+                        ${dataRelatorio}
+                    </span>
+
+                </div>
+
+            </div>
+
+            <div
+                class="
+                    cards-relatorio
+                    cards-recebidos
+                "
+            >
+
+                <div
+                    class="
+                        card-relatorio
+                        card-verde
+                    "
+                >
+
+                    <div class="rotulo">
+                        Total recebido
+                    </div>
+
+                    <div class="valor">
+                        ${moeda(
+                            cliente.totalRecebido
+                        )}
+                    </div>
+
+                </div>
+
+                <div
+                    class="
+                        card-relatorio
+                        card-azul
+                    "
+                >
+
+                    <div class="rotulo">
+                        Notas recebidas
+                    </div>
+
+                    <div class="valor">
+                        ${cliente.quantidadeNotas}
+                    </div>
+
+                </div>
+
+            </div>
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th style="width:12%">
+                            NF
+                        </th>
+
+                        <th style="width:20%">
+                            Emissão
+                        </th>
+
+                        <th style="width:20%">
+                            Recebimento
+                        </th>
+
+                        <th style="width:24%">
+                            Valor NF
+                        </th>
+
+                        <th style="width:24%">
+                            Valor recebido
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+                    ${linhas}
+                </tbody>
+
+            </table>
+
+            <div class="rodape">
+                Relatório gerado pelo Gestão de Recebíveis em
+                ${dataRelatorio}
+            </div>
+
+        </body>
+
+        </html>
+        `;
+
+    abrirImpressao(
+        html
+    );
+}
+
+function abrirImpressao(
+    html
+) {
+
+    const janela =
+        window.open(
+            "",
+            "_blank",
+            "width=1200,height=800"
+        );
+
+    if (!janela) {
+
+        alert(
+            "O navegador bloqueou a janela de impressão."
+        );
+
+        return;
+    }
+
+    janela.document.open();
+
+    janela.document.write(
+        html
+    );
+
+    janela.document.close();
+
+    setTimeout(
+        () => {
+
+            janela.focus();
+
+            janela.print();
+
+        },
+        400
+    );
+}
+
+// =====================================================
+// FILTROS
+// =====================================================
+
+async function trocarEmpresa() {
+
+    document
+        .getElementById(
+            "ano"
+        )
+        .value =
+            "";
+
+    document
+        .getElementById(
+            "mes"
+        )
+        .value =
+            "";
+
+    document
+        .getElementById(
+            "pesquisarCliente"
+        )
+        .value =
+            "";
+
+    await carregarResumo();
+
+    await carregarLista();
+
+    await carregarGraficos();
+}
+
+async function trocarPeriodo() {
+
+    await carregarResumo();
+
+    if (
+        visaoAtual ===
+        "recebido"
+    ) {
+
+        await carregarLista();
+    }
+
+    await carregarGraficos();
+}
+
+// =====================================================
+// EVENTOS
+// =====================================================
+
+document
+    .getElementById(
+        "empresa"
+    )
+    .addEventListener(
+        "change",
+        trocarEmpresa
+    );
+
+document
+    .getElementById(
+        "ano"
+    )
+    .addEventListener(
+        "change",
+        trocarPeriodo
+    );
+
+document
+    .getElementById(
+        "mes"
+    )
+    .addEventListener(
+        "change",
+        trocarPeriodo
+    );
+
+document
+    .getElementById(
+        "pesquisarCliente"
+    )
+    .addEventListener(
+        "input",
+        pesquisarCliente
+    );
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        clearTimeout(
+            window
+                .temporizadorGrafico
+        );
+
+        window
+            .temporizadorGrafico =
+            setTimeout(
+                desenharGraficoMensal,
+                150
+            );
+    }
+);
+
+// =====================================================
+// INICIAR
+// =====================================================
+
+let painelIniciado =
+    false;
+
+async function iniciarPainel() {
+
+    if (
+        painelIniciado
+    ) {
+        return;
+    }
+
+    painelIniciado =
+        true;
+
+    await carregarResumo();
+
+    await carregarLista();
+
+    await carregarGraficos();
+}
+
+verificarAcesso();
+
+</script>
+
+</body>
+
+</html>
