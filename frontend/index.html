@@ -164,6 +164,13 @@
             color: #666;
         }
 
+        .acoes-topo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-atualizar,
         .btn-sair {
             border: 1px solid #d0d5dd;
             background: white;
@@ -176,10 +183,32 @@
 
             font-size: 11px;
             font-weight: bold;
+
+            transition:
+                background 0.15s ease,
+                opacity 0.15s ease;
         }
 
+        .btn-atualizar:hover,
         .btn-sair:hover {
             background: #f3f4f6;
+        }
+
+        .btn-atualizar:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .btn-atualizar.sucesso {
+            border-color: #a8d8ae;
+            color: #2e7d32;
+            background: #f6fff7;
+        }
+
+        .btn-atualizar.erro {
+            border-color: #ffaaaa;
+            color: #c62828;
+            background: #fff7f7;
         }
 
         /* =====================================================
@@ -809,6 +838,19 @@
                 padding: 15px;
             }
 
+            .topo-principal {
+                flex-direction: column;
+            }
+
+            .acoes-topo {
+                width: 100%;
+            }
+
+            .btn-atualizar,
+            .btn-sair {
+                flex: 1;
+            }
+
             .cards {
                 grid-template-columns:
                     1fr;
@@ -905,12 +947,24 @@
 
             </div>
 
-            <button
-                class="btn-sair"
-                onclick="sair()"
-            >
-                Sair
-            </button>
+            <div class="acoes-topo">
+
+                <button
+                    class="btn-atualizar"
+                    id="btnAtualizar"
+                    onclick="atualizarDados()"
+                >
+                    ↻ Atualizar dados
+                </button>
+
+                <button
+                    class="btn-sair"
+                    onclick="sair()"
+                >
+                    Sair
+                </button>
+
+            </div>
 
         </div>
 
@@ -1438,12 +1492,14 @@ async function sair() {
 }
 
 async function fetchProtegido(
-    url
+    url,
+    opcoes = {}
 ) {
 
     const resposta =
         await fetch(
-            url
+            url,
+            opcoes
         );
 
     if (
@@ -1459,6 +1515,119 @@ async function fetchProtegido(
     }
 
     return resposta;
+}
+
+// =====================================================
+// ATUALIZAR DADOS
+// =====================================================
+
+async function atualizarDados() {
+
+    const botao =
+        document
+            .getElementById(
+                "btnAtualizar"
+            );
+
+    if (
+        !botao ||
+        botao.disabled
+    ) {
+        return;
+    }
+
+    const textoOriginal =
+        "↻ Atualizar dados";
+
+    botao.disabled =
+        true;
+
+    botao.classList.remove(
+        "sucesso",
+        "erro"
+    );
+
+    botao.textContent =
+        "↻ Atualizando...";
+
+    try {
+
+        const resposta =
+            await fetchProtegido(
+                "/api/atualizar",
+                {
+                    method:
+                        "POST"
+                }
+            );
+
+        const resultado =
+            await resposta.json();
+
+        if (
+            !resposta.ok ||
+            !resultado.sucesso
+        ) {
+            throw new Error(
+                resultado.erro ||
+                "Não foi possível atualizar os dados."
+            );
+        }
+
+        await carregarResumo();
+        await carregarLista();
+        await carregarGraficos();
+
+        botao.classList.add(
+            "sucesso"
+        );
+
+        botao.textContent =
+            "✓ Atualizado";
+
+        setTimeout(
+            () => {
+                botao.classList.remove(
+                    "sucesso"
+                );
+
+                botao.textContent =
+                    textoOriginal;
+            },
+            1800
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao atualizar dados:",
+            erro
+        );
+
+        botao.classList.add(
+            "erro"
+        );
+
+        botao.textContent =
+            "✕ Erro ao atualizar";
+
+        setTimeout(
+            () => {
+                botao.classList.remove(
+                    "erro"
+                );
+
+                botao.textContent =
+                    textoOriginal;
+            },
+            2500
+        );
+
+    } finally {
+
+        botao.disabled =
+            false;
+    }
 }
 
 // =====================================================
