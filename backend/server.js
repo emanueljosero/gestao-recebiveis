@@ -6,11 +6,16 @@ const { parse } = require("csv-parse/sync");
 
 const app = express();
 
-const PORT = process.env.PORT || 3000;
+const PORT =
+    process.env.PORT ||
+    3000;
 
 // =====================================================
-// GOOGLE SHEETS - FONTE ÚNICA
+// GOOGLE SHEETS
 // =====================================================
+
+// Fonte ÚNICA de dados.
+// Não existe arquivo Excel local como fallback.
 
 const GOOGLE_SHEET_ID =
     "10Prml1-zaQlbVb7Q7rodGXQmmHNt0r5DxsEhoCRLgpE";
@@ -19,7 +24,6 @@ const GOOGLE_SHEET_ABA =
     "Pagina1";
 
 // Cache de 30 segundos.
-// O botão "Atualizar dados" força a limpeza desse cache.
 
 const CACHE_DURACAO_MS =
     30 * 1000;
@@ -28,24 +32,30 @@ let cacheDados = null;
 let cacheAtualizadoEm = 0;
 
 // =====================================================
-// CONFIGURAÇÃO DA SENHA
+// CONFIGURAÇÃO DA SENHA MENSAL
 // =====================================================
 
 const ACCESS_BASE =
     String(
-        process.env.ACCESS_BASE || ""
+        process.env.ACCESS_BASE ||
+        ""
     ).trim();
 
 const AUTH_SECRET =
     String(
-        process.env.AUTH_SECRET || ""
+        process.env.AUTH_SECRET ||
+        ""
     ).trim();
 
 const ACCESS_TIMEZONE =
     process.env.ACCESS_TIMEZONE ||
     "America/Fortaleza";
 
-if (!/^\d{6}$/.test(ACCESS_BASE)) {
+if (
+    !/^\d{6}$/.test(
+        ACCESS_BASE
+    )
+) {
     console.error("");
     console.error(
         "ERRO: ACCESS_BASE deve conter exatamente 6 números."
@@ -73,7 +83,10 @@ if (!AUTH_SECRET) {
 // =====================================================
 
 app.use(cors());
-app.use(express.json());
+
+app.use(
+    express.json()
+);
 
 app.use(
     express.static(
@@ -86,44 +99,63 @@ app.use(
 );
 
 // =====================================================
-// AUTENTICAÇÃO
+// COOKIE / SESSÃO
 // =====================================================
 
 const COOKIE_NAME =
     "gestao_recebiveis_acesso";
 
 const DURACAO_ACESSO_MS =
-    12 * 60 * 60 * 1000;
+    12 *
+    60 *
+    60 *
+    1000;
+
+// =====================================================
+// MÊS ATUAL
+// =====================================================
 
 function obterMesAtual() {
     const partes =
         new Intl.DateTimeFormat(
             "en-US",
             {
-                timeZone: ACCESS_TIMEZONE,
-                month: "numeric"
-            }
-        ).formatToParts(new Date());
+                timeZone:
+                    ACCESS_TIMEZONE,
 
-    const mes =
+                month:
+                    "numeric"
+            }
+        )
+            .formatToParts(
+                new Date()
+            );
+
+    const parteMes =
         partes.find(
             parte =>
-                parte.type === "month"
+                parte.type ===
+                "month"
         );
 
     return Number(
-        mes?.value
+        parteMes?.value
     );
 }
 
 function obterSenhaAtual() {
+    const mesAtual =
+        obterMesAtual();
+
     return (
         ACCESS_BASE +
-        String(
-            obterMesAtual()
-        )
+        String(mesAtual)
     );
 }
+
+// =====================================================
+// AUTENTICAÇÃO
+// =====================================================
 
 function compararSeguro(
     valor1,
@@ -140,15 +172,17 @@ function compararSeguro(
         );
 
     if (
-        a.length !== b.length
+        a.length !==
+        b.length
     ) {
         return false;
     }
 
-    return crypto.timingSafeEqual(
-        a,
-        b
-    );
+    return crypto
+        .timingSafeEqual(
+            a,
+            b
+        );
 }
 
 function gerarAssinatura(
@@ -159,8 +193,12 @@ function gerarAssinatura(
             "sha256",
             AUTH_SECRET
         )
-        .update(conteudo)
-        .digest("hex");
+        .update(
+            conteudo
+        )
+        .digest(
+            "hex"
+        );
 }
 
 function gerarTokenAcesso() {
@@ -196,7 +234,8 @@ function validarTokenAcesso(
             .split(".");
 
     if (
-        partes.length !== 3
+        partes.length !==
+        3
     ) {
         return false;
     }
@@ -207,9 +246,12 @@ function validarTokenAcesso(
         assinaturaRecebida
     ] = partes;
 
+    const mesAtual =
+        obterMesAtual();
+
     if (
         Number(mesToken) !==
-        obterMesAtual()
+        mesAtual
     ) {
         return false;
     }
@@ -221,7 +263,8 @@ function validarTokenAcesso(
 
     if (
         !expiraEm ||
-        Date.now() > expiraEm
+        Date.now() >
+        expiraEm
     ) {
         return false;
     }
@@ -242,7 +285,8 @@ function validarTokenAcesso(
 
 function obterCookies(req) {
     const cabecalho =
-        req.headers.cookie || "";
+        req.headers.cookie ||
+        "";
 
     return cabecalho
         .split(";")
@@ -257,10 +301,13 @@ function obterCookies(req) {
                 item
             ) => {
                 const indice =
-                    item.indexOf("=");
+                    item.indexOf(
+                        "="
+                    );
 
                 if (
-                    indice === -1
+                    indice ===
+                    -1
                 ) {
                     return cookies;
                 }
@@ -273,7 +320,8 @@ function obterCookies(req) {
 
                 const valor =
                     item.slice(
-                        indice + 1
+                        indice +
+                        1
                     );
 
                 cookies[nome] =
@@ -287,12 +335,18 @@ function obterCookies(req) {
         );
 }
 
-function estaAutenticado(req) {
+function estaAutenticado(
+    req
+) {
     const cookies =
-        obterCookies(req);
+        obterCookies(
+            req
+        );
 
     return validarTokenAcesso(
-        cookies[COOKIE_NAME]
+        cookies[
+            COOKIE_NAME
+        ]
     );
 }
 
@@ -302,13 +356,19 @@ function protegerAPI(
     next
 ) {
     if (
-        !estaAutenticado(req)
+        !estaAutenticado(
+            req
+        )
     ) {
         return res
             .status(401)
             .json({
-                sucesso: false,
-                autenticado: false,
+                sucesso:
+                    false,
+
+                autenticado:
+                    false,
+
                 erro:
                     "Acesso não autorizado."
             });
@@ -325,9 +385,13 @@ app.get(
     "/api/acesso/status",
     (req, res) => {
         res.json({
-            sucesso: true,
+            sucesso:
+                true,
+
             autenticado:
-                estaAutenticado(req)
+                estaAutenticado(
+                    req
+                )
         });
     }
 );
@@ -337,7 +401,8 @@ app.post(
     (req, res) => {
         const senhaInformada =
             String(
-                req.body?.senha || ""
+                req.body?.senha ||
+                ""
             ).trim();
 
         const senhaAtual =
@@ -352,7 +417,9 @@ app.post(
             return res
                 .status(401)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     erro:
                         "Chave de acesso incorreta."
                 });
@@ -362,7 +429,8 @@ app.post(
             gerarTokenAcesso();
 
         const seguro =
-            process.env.NODE_ENV ===
+            process.env
+                .NODE_ENV ===
             "production";
 
         const cookie = [
@@ -384,12 +452,17 @@ app.post(
 
         res.setHeader(
             "Set-Cookie",
-            cookie.join("; ")
+            cookie.join(
+                "; "
+            )
         );
 
         res.json({
-            sucesso: true,
-            autenticado: true
+            sucesso:
+                true,
+
+            autenticado:
+                true
         });
     }
 );
@@ -398,7 +471,8 @@ app.post(
     "/api/acesso/sair",
     (req, res) => {
         const seguro =
-            process.env.NODE_ENV ===
+            process.env
+                .NODE_ENV ===
             "production";
 
         const cookie = [
@@ -417,11 +491,14 @@ app.post(
 
         res.setHeader(
             "Set-Cookie",
-            cookie.join("; ")
+            cookie.join(
+                "; "
+            )
         );
 
         res.json({
-            sucesso: true
+            sucesso:
+                true
         });
     }
 );
@@ -430,7 +507,9 @@ app.post(
 // FUNÇÕES DE DATA
 // =====================================================
 
-function normalizarData(valor) {
+function normalizarData(
+    valor
+) {
     if (
         valor === null ||
         valor === undefined
@@ -439,13 +518,13 @@ function normalizarData(valor) {
     }
 
     const texto =
-        String(valor).trim();
+        String(valor)
+            .trim();
 
     if (!texto) {
         return "";
     }
 
-    // DD/MM/AAAA
     const formatoBR =
         texto.match(
             /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
@@ -474,7 +553,6 @@ function normalizarData(valor) {
         );
     }
 
-    // AAAA-MM-DD
     const formatoISO =
         texto.match(
             /^(\d{4})-(\d{1,2})-(\d{1,2})/
@@ -514,26 +592,37 @@ function converterTextoParaData(
     }
 
     const normalizado =
-        normalizarData(valor);
+        normalizarData(
+            valor
+        );
 
     const partes =
-        String(normalizado)
+        String(
+            normalizado
+        )
             .split("/");
 
     if (
-        partes.length !== 3
+        partes.length !==
+        3
     ) {
         return null;
     }
 
     const dia =
-        Number(partes[0]);
+        Number(
+            partes[0]
+        );
 
     const mes =
-        Number(partes[1]) - 1;
+        Number(
+            partes[1]
+        ) - 1;
 
     const ano =
-        Number(partes[2]);
+        Number(
+            partes[2]
+        );
 
     if (
         !dia ||
@@ -562,10 +651,12 @@ function converterTextoParaData(
 }
 
 // =====================================================
-// VALORES
+// VALORES MONETÁRIOS
 // =====================================================
 
-function converterValor(valor) {
+function converterValor(
+    valor
+) {
     if (
         valor === null ||
         valor === undefined ||
@@ -601,12 +692,10 @@ function converterValor(valor) {
         return 0;
     }
 
-    // Formato brasileiro:
-    // 7.401,12
-    // 1.250.000,50
-
     if (
-        texto.includes(",")
+        texto.includes(
+            ","
+        )
     ) {
         texto =
             texto
@@ -624,7 +713,9 @@ function converterValor(valor) {
         Number(texto);
 
     if (
-        !Number.isFinite(numero)
+        !Number.isFinite(
+            numero
+        )
     ) {
         return 0;
     }
@@ -632,7 +723,9 @@ function converterValor(valor) {
     return numero;
 }
 
-function arredondarMoeda(valor) {
+function arredondarMoeda(
+    valor
+) {
     return (
         Math.round(
             (
@@ -642,6 +735,51 @@ function arredondarMoeda(valor) {
             100
         ) /
         100
+    );
+}
+
+// =====================================================
+// NORMALIZAR SITUAÇÃO
+// =====================================================
+//
+// Permite reconhecer:
+//
+// Quitada
+// QUITADA
+// quitada
+// Quitado
+// QUITADO
+//
+// independentemente de maiúsculas/minúsculas e acentos.
+
+function normalizarSituacao(
+    valor
+) {
+    return String(
+        valor || ""
+    )
+        .trim()
+        .normalize("NFD")
+        .replace(
+            /[\u0300-\u036f]/g,
+            ""
+        )
+        .toUpperCase();
+}
+
+function situacaoQuitada(
+    valor
+) {
+    const situacao =
+        normalizarSituacao(
+            valor
+        );
+
+    return (
+        situacao ===
+        "QUITADA" ||
+        situacao ===
+        "QUITADO"
     );
 }
 
@@ -672,7 +810,8 @@ function calcularDiasAtraso(
     );
 
     if (
-        vencimento >= hoje
+        vencimento >=
+        hoje
     ) {
         return 0;
     }
@@ -692,7 +831,7 @@ function calcularDiasAtraso(
 }
 
 // =====================================================
-// GOOGLE SHEETS
+// URL DO GOOGLE SHEETS
 // =====================================================
 
 function obterURLGoogleSheets() {
@@ -708,6 +847,10 @@ function obterURLGoogleSheets() {
     );
 }
 
+// =====================================================
+// BAIXAR GOOGLE SHEETS
+// =====================================================
+
 async function baixarDadosGoogleSheets() {
     const url =
         obterURLGoogleSheets();
@@ -720,7 +863,9 @@ async function baixarDadosGoogleSheets() {
         await fetch(
             url,
             {
-                method: "GET",
+                method:
+                    "GET",
+
                 headers: {
                     "User-Agent":
                         "GestaoRecebiveis/1.0"
@@ -728,7 +873,9 @@ async function baixarDadosGoogleSheets() {
             }
         );
 
-    if (!resposta.ok) {
+    if (
+        !resposta.ok
+    ) {
         throw new Error(
             `Google Sheets respondeu com status ${resposta.status}.`
         );
@@ -750,16 +897,27 @@ async function baixarDadosGoogleSheets() {
         parse(
             csv,
             {
-                columns: true,
-                skip_empty_lines: true,
-                relax_column_count: true,
-                bom: true,
-                trim: true
+                columns:
+                    true,
+
+                skip_empty_lines:
+                    true,
+
+                relax_column_count:
+                    true,
+
+                bom:
+                    true,
+
+                trim:
+                    true
             }
         );
 
     if (
-        !Array.isArray(registros)
+        !Array.isArray(
+            registros
+        )
     ) {
         throw new Error(
             "Não foi possível interpretar os dados do Google Sheets."
@@ -774,7 +932,7 @@ async function baixarDadosGoogleSheets() {
 }
 
 // =====================================================
-// PROCESSAR DADOS
+// NORMALIZAR LINHAS DA PLANILHA
 // =====================================================
 
 function processarDados(
@@ -785,58 +943,100 @@ function processarDados(
             item => {
                 const valorNF =
                     converterValor(
-                        item.VALOR_NF
+                        item
+                            .VALOR_NF
                     );
 
                 const valorRecebido =
                     converterValor(
-                        item.VALOR_RECEBIDO
+                        item
+                            .VALOR_RECEBIDO
+                    );
+
+                const situacao =
+                    String(
+                        item[
+                            "SITUAÇÃO"
+                        ] ||
+                        ""
+                    ).trim();
+
+                // ==========================================
+                // NOVA REGRA DE NEGÓCIO
+                // ==========================================
+                //
+                // Se a nota estiver QUITADA:
+                //
+                // VALOR_NF = 10.000,00
+                // RECEBIDO = 9.880,00
+                //
+                // Mesmo existindo diferença de 120,00,
+                // o sistema considera SALDO = ZERO.
+                //
+                // Isso cobre descontos, retenções etc.
+                //
+                // A nota continua aparecendo normalmente
+                // em RECEBIDOS pelo valor efetivamente pago.
+
+                const quitada =
+                    situacaoQuitada(
+                        situacao
+                    );
+
+                const saldoCalculado =
+                    Math.max(
+                        valorNF -
+                        valorRecebido,
+                        0
                     );
 
                 const saldo =
-                    arredondarMoeda(
-                        Math.max(
-                            valorNF -
-                            valorRecebido,
-                            0
-                        )
-                    );
+                    quitada
+                        ?
+                        0
+                        :
+                        arredondarMoeda(
+                            saldoCalculado
+                        );
 
                 const dataEmissao =
                     normalizarData(
-                        item.DATA_EMISSAO
+                        item
+                            .DATA_EMISSAO
                     );
 
                 const dataVencimento =
                     normalizarData(
-                        item.DATA_VENCIMENTO
+                        item
+                            .DATA_VENCIMENTO
                     );
 
                 const dataRecebimento =
                     normalizarData(
-                        item.DATA_RECEBIMENTO
+                        item
+                            .DATA_RECEBIMENTO
                     );
 
                 return {
                     NF:
                         String(
-                            item.NF ?? ""
+                            item.NF ??
+                            ""
                         ).trim(),
 
                     EMPRESA:
                         String(
-                            item.EMPRESA || ""
-                        ).trim(),
-
-                    SITUACAO:
-                        String(
-                            item["SITUAÇÃO"] ||
+                            item.EMPRESA ||
                             ""
                         ).trim(),
 
+                    SITUACAO:
+                        situacao,
+
                     CLIENTE:
                         String(
-                            item.CLIENTE || ""
+                            item.CLIENTE ||
+                            ""
                         ).trim(),
 
                     DATA_EMISSAO:
@@ -862,7 +1062,8 @@ function processarDados(
                         saldo,
 
                     DIAS_ATRASO:
-                        saldo > 0
+                        saldo >
+                        0
                             ?
                             calcularDiasAtraso(
                                 dataVencimento
@@ -881,7 +1082,7 @@ function processarDados(
 }
 
 // =====================================================
-// CARREGAR DADOS / CACHE
+// CARREGAR DADOS
 // =====================================================
 
 async function carregarDados() {
@@ -896,7 +1097,9 @@ async function carregarDados() {
         ) <
         CACHE_DURACAO_MS;
 
-    if (cacheValido) {
+    if (
+        cacheValido
+    ) {
         return cacheDados;
     }
 
@@ -918,11 +1121,8 @@ async function carregarDados() {
 }
 
 // =====================================================
-// NOVA ROTA - ATUALIZAR DADOS
+// API - ATUALIZAR DADOS
 // =====================================================
-//
-// O botão do frontend chama esta rota por POST.
-// Ela ignora o cache e busca novamente o Google Sheets.
 
 app.post(
     "/api/atualizar",
@@ -932,14 +1132,12 @@ app.post(
         res
     ) => {
         try {
-            // Limpa o cache
             cacheDados =
                 null;
 
             cacheAtualizadoEm =
                 0;
 
-            // Busca novamente a planilha
             const dadosBrutos =
                 await baixarDadosGoogleSheets();
 
@@ -948,7 +1146,6 @@ app.post(
                     dadosBrutos
                 );
 
-            // Atualiza o cache
             cacheDados =
                 dados;
 
@@ -956,9 +1153,12 @@ app.post(
                 Date.now();
 
             res.json({
-                sucesso: true,
+                sucesso:
+                    true,
+
                 origem:
                     "Google Sheets",
+
                 registros:
                     dados.length
             });
@@ -972,9 +1172,12 @@ app.post(
             res
                 .status(500)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     origem:
                         "Google Sheets",
+
                     erro:
                         "Não foi possível atualizar os dados do Google Sheets."
                 });
@@ -1009,7 +1212,8 @@ function filtrarRecebimentosPorPeriodo(
     return dados.filter(
         item => {
             if (
-                item.VALOR_RECEBIDO <=
+                item
+                    .VALOR_RECEBIDO <=
                 0
             ) {
                 return false;
@@ -1017,7 +1221,8 @@ function filtrarRecebimentosPorPeriodo(
 
             const data =
                 converterTextoParaData(
-                    item.DATA_RECEBIMENTO
+                    item
+                        .DATA_RECEBIMENTO
                 );
 
             if (!data) {
@@ -1026,8 +1231,11 @@ function filtrarRecebimentosPorPeriodo(
 
             if (
                 ano &&
-                data.getFullYear() !==
-                Number(ano)
+                data
+                    .getFullYear() !==
+                Number(
+                    ano
+                )
             ) {
                 return false;
             }
@@ -1035,10 +1243,13 @@ function filtrarRecebimentosPorPeriodo(
             if (
                 mes &&
                 (
-                    data.getMonth() +
+                    data
+                        .getMonth() +
                     1
                 ) !==
-                Number(mes)
+                Number(
+                    mes
+                )
             ) {
                 return false;
             }
@@ -1057,33 +1268,43 @@ function obterAnosDisponiveis(
         item => {
             const emissao =
                 converterTextoParaData(
-                    item.DATA_EMISSAO
+                    item
+                        .DATA_EMISSAO
                 );
 
             const recebimento =
                 converterTextoParaData(
-                    item.DATA_RECEBIMENTO
+                    item
+                        .DATA_RECEBIMENTO
                 );
 
             if (emissao) {
                 anos.push(
-                    emissao.getFullYear()
+                    emissao
+                        .getFullYear()
                 );
             }
 
             if (recebimento) {
                 anos.push(
-                    recebimento.getFullYear()
+                    recebimento
+                        .getFullYear()
                 );
             }
         }
     );
 
     return [
-        ...new Set(anos)
+        ...new Set(
+            anos
+        )
     ].sort(
-        (a, b) =>
-            b - a
+        (
+            a,
+            b
+        ) =>
+            b -
+            a
     );
 }
 
@@ -1127,19 +1348,22 @@ app.get(
 
             const empresa =
                 String(
-                    req.query.empresa ||
+                    req.query
+                        .empresa ||
                     ""
                 ).trim();
 
             const ano =
                 String(
-                    req.query.ano ||
+                    req.query
+                        .ano ||
                     ""
                 ).trim();
 
             const mes =
                 String(
-                    req.query.mes ||
+                    req.query
+                        .mes ||
                     ""
                 ).trim();
 
@@ -1174,7 +1398,8 @@ app.get(
                             item
                         ) =>
                             total +
-                            item.VALOR_RECEBIDO,
+                            item
+                                .VALOR_RECEBIDO,
                         0
                     );
 
@@ -1186,7 +1411,8 @@ app.get(
                             item
                         ) =>
                             total +
-                            item.SALDO,
+                            item
+                                .SALDO,
                         0
                     );
 
@@ -1198,7 +1424,8 @@ app.get(
                             item
                         ) => {
                             if (
-                                item.SALDO <=
+                                item
+                                    .SALDO <=
                                 0
                             ) {
                                 return total;
@@ -1206,7 +1433,8 @@ app.get(
 
                             const vencimento =
                                 converterTextoParaData(
-                                    item.DATA_VENCIMENTO
+                                    item
+                                        .DATA_VENCIMENTO
                                 );
 
                             if (
@@ -1216,7 +1444,8 @@ app.get(
                             ) {
                                 return (
                                     total +
-                                    item.SALDO
+                                    item
+                                        .SALDO
                                 );
                             }
 
@@ -1233,7 +1462,8 @@ app.get(
                             item
                         ) => {
                             if (
-                                item.SALDO <=
+                                item
+                                    .SALDO <=
                                 0
                             ) {
                                 return total;
@@ -1241,7 +1471,8 @@ app.get(
 
                             const vencimento =
                                 converterTextoParaData(
-                                    item.DATA_VENCIMENTO
+                                    item
+                                        .DATA_VENCIMENTO
                                 );
 
                             if (
@@ -1251,7 +1482,8 @@ app.get(
                             ) {
                                 return (
                                     total +
-                                    item.SALDO
+                                    item
+                                        .SALDO
                                 );
                             }
 
@@ -1265,9 +1497,12 @@ app.get(
                     dados
                         .map(
                             item =>
-                                item.EMPRESA
+                                item
+                                    .EMPRESA
                         )
-                        .filter(Boolean)
+                        .filter(
+                            Boolean
+                        )
                 )
             ].sort();
 
@@ -1277,7 +1512,8 @@ app.get(
                 );
 
             res.json({
-                sucesso: true,
+                sucesso:
+                    true,
 
                 resumo: {
                     totalRecebido:
@@ -1314,9 +1550,12 @@ app.get(
             res
                 .status(500)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     origem:
                         "Google Sheets",
+
                     erro:
                         "Não foi possível carregar os dados do Google Sheets."
                 });
@@ -1340,7 +1579,8 @@ app.get(
 
             const empresa =
                 String(
-                    req.query.empresa ||
+                    req.query
+                        .empresa ||
                     ""
                 ).trim();
 
@@ -1360,11 +1600,17 @@ app.get(
                 0
             );
 
+            // Notas quitadas já chegam aqui
+            // obrigatoriamente com SALDO = 0.
+            //
+            // Portanto não aparecem nas pendências.
+
             const pendencias =
                 dadosFiltrados
                     .filter(
                         item =>
-                            item.SALDO >
+                            item
+                                .SALDO >
                             0
                     );
 
@@ -1417,7 +1663,8 @@ app.get(
 
                     const vencimento =
                         converterTextoParaData(
-                            item.DATA_VENCIMENTO
+                            item
+                                .DATA_VENCIMENTO
                         );
 
                     const vencida =
@@ -1425,57 +1672,80 @@ app.get(
                         vencimento <
                         hoje;
 
-                    grupo.totalEmAberto +=
-                        item.SALDO;
+                    grupo
+                        .totalEmAberto +=
+                        item
+                            .SALDO;
 
-                    grupo.quantidadeNotas +=
+                    grupo
+                        .quantidadeNotas +=
                         1;
 
                     if (vencida) {
-                        grupo.totalVencido +=
-                            item.SALDO;
+                        grupo
+                            .totalVencido +=
+                            item
+                                .SALDO;
 
-                        grupo.quantidadeVencidas +=
+                        grupo
+                            .quantidadeVencidas +=
                             1;
 
                     } else {
-                        grupo.totalAVencer +=
-                            item.SALDO;
+                        grupo
+                            .totalAVencer +=
+                            item
+                                .SALDO;
                     }
 
                     if (
-                        item.DIAS_ATRASO >
-                        grupo.maiorAtraso
+                        item
+                            .DIAS_ATRASO >
+                        grupo
+                            .maiorAtraso
                     ) {
-                        grupo.maiorAtraso =
-                            item.DIAS_ATRASO;
+                        grupo
+                            .maiorAtraso =
+                            item
+                                .DIAS_ATRASO;
                     }
 
-                    grupo.notas.push({
-                        NF:
-                            item.NF,
+                    grupo
+                        .notas
+                        .push({
+                            NF:
+                                item
+                                    .NF,
 
-                        DATA_EMISSAO:
-                            item.DATA_EMISSAO,
+                            DATA_EMISSAO:
+                                item
+                                    .DATA_EMISSAO,
 
-                        DATA_VENCIMENTO:
-                            item.DATA_VENCIMENTO,
+                            DATA_VENCIMENTO:
+                                item
+                                    .DATA_VENCIMENTO,
 
-                        VALOR_NF:
-                            item.VALOR_NF,
+                            VALOR_NF:
+                                item
+                                    .VALOR_NF,
 
-                        VALOR_RECEBIDO:
-                            item.VALOR_RECEBIDO,
+                            VALOR_RECEBIDO:
+                                item
+                                    .VALOR_RECEBIDO,
 
-                        SALDO:
-                            item.SALDO,
+                            SALDO:
+                                item
+                                    .SALDO,
 
-                        VENCIDA:
-                            Boolean(vencida),
+                            VENCIDA:
+                                Boolean(
+                                    vencida
+                                ),
 
-                        DIAS_ATRASO:
-                            item.DIAS_ATRASO
-                    });
+                            DIAS_ATRASO:
+                                item
+                                    .DIAS_ATRASO
+                        });
                 }
             );
 
@@ -1486,29 +1756,39 @@ app.get(
                     )
                     .map(
                         cliente => {
-                            cliente.totalEmAberto =
+                            cliente
+                                .totalEmAberto =
                                 arredondarMoeda(
-                                    cliente.totalEmAberto
+                                    cliente
+                                        .totalEmAberto
                                 );
 
-                            cliente.totalVencido =
+                            cliente
+                                .totalVencido =
                                 arredondarMoeda(
-                                    cliente.totalVencido
+                                    cliente
+                                        .totalVencido
                                 );
 
-                            cliente.totalAVencer =
+                            cliente
+                                .totalAVencer =
                                 arredondarMoeda(
-                                    cliente.totalAVencer
+                                    cliente
+                                        .totalAVencer
                                 );
 
-                            cliente.notas.sort(
-                                (
-                                    a,
-                                    b
-                                ) =>
-                                    b.DIAS_ATRASO -
-                                    a.DIAS_ATRASO
-                            );
+                            cliente
+                                .notas
+                                .sort(
+                                    (
+                                        a,
+                                        b
+                                    ) =>
+                                        b
+                                            .DIAS_ATRASO -
+                                        a
+                                            .DIAS_ATRASO
+                                );
 
                             return cliente;
                         }
@@ -1519,24 +1799,32 @@ app.get(
                             b
                         ) => {
                             if (
-                                b.totalVencido !==
-                                a.totalVencido
+                                b
+                                    .totalVencido !==
+                                a
+                                    .totalVencido
                             ) {
                                 return (
-                                    b.totalVencido -
-                                    a.totalVencido
+                                    b
+                                        .totalVencido -
+                                    a
+                                        .totalVencido
                                 );
                             }
 
                             return (
-                                b.totalEmAberto -
-                                a.totalEmAberto
+                                b
+                                    .totalEmAberto -
+                                a
+                                    .totalEmAberto
                             );
                         }
                     );
 
             res.json({
-                sucesso: true,
+                sucesso:
+                    true,
+
                 clientes
             });
 
@@ -1549,9 +1837,12 @@ app.get(
             res
                 .status(500)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     origem:
                         "Google Sheets",
+
                     erro:
                         "Não foi possível carregar os dados do Google Sheets."
                 });
@@ -1575,19 +1866,22 @@ app.get(
 
             const empresa =
                 String(
-                    req.query.empresa ||
+                    req.query
+                        .empresa ||
                     ""
                 ).trim();
 
             const ano =
                 String(
-                    req.query.ano ||
+                    req.query
+                        .ano ||
                     ""
                 ).trim();
 
             const mes =
                 String(
-                    req.query.mes ||
+                    req.query
+                        .mes ||
                     ""
                 ).trim();
 
@@ -1639,28 +1933,38 @@ app.get(
                             cliente
                         ];
 
-                    grupo.totalRecebido +=
-                        item.VALOR_RECEBIDO;
+                    grupo
+                        .totalRecebido +=
+                        item
+                            .VALOR_RECEBIDO;
 
-                    grupo.quantidadeNotas +=
+                    grupo
+                        .quantidadeNotas +=
                         1;
 
-                    grupo.notas.push({
-                        NF:
-                            item.NF,
+                    grupo
+                        .notas
+                        .push({
+                            NF:
+                                item
+                                    .NF,
 
-                        DATA_EMISSAO:
-                            item.DATA_EMISSAO,
+                            DATA_EMISSAO:
+                                item
+                                    .DATA_EMISSAO,
 
-                        DATA_RECEBIMENTO:
-                            item.DATA_RECEBIMENTO,
+                            DATA_RECEBIMENTO:
+                                item
+                                    .DATA_RECEBIMENTO,
 
-                        VALOR_NF:
-                            item.VALOR_NF,
+                            VALOR_NF:
+                                item
+                                    .VALOR_NF,
 
-                        VALOR_RECEBIDO:
-                            item.VALOR_RECEBIDO
-                    });
+                            VALOR_RECEBIDO:
+                                item
+                                    .VALOR_RECEBIDO
+                        });
                 }
             );
 
@@ -1671,32 +1975,38 @@ app.get(
                     )
                     .map(
                         cliente => {
-                            cliente.totalRecebido =
+                            cliente
+                                .totalRecebido =
                                 arredondarMoeda(
-                                    cliente.totalRecebido
+                                    cliente
+                                        .totalRecebido
                                 );
 
-                            cliente.notas.sort(
-                                (
-                                    a,
-                                    b
-                                ) => {
-                                    const dataA =
-                                        converterTextoParaData(
-                                            a.DATA_RECEBIMENTO
-                                        );
+                            cliente
+                                .notas
+                                .sort(
+                                    (
+                                        a,
+                                        b
+                                    ) => {
+                                        const dataA =
+                                            converterTextoParaData(
+                                                a
+                                                    .DATA_RECEBIMENTO
+                                            );
 
-                                    const dataB =
-                                        converterTextoParaData(
-                                            b.DATA_RECEBIMENTO
-                                        );
+                                        const dataB =
+                                            converterTextoParaData(
+                                                b
+                                                    .DATA_RECEBIMENTO
+                                            );
 
-                                    return (
-                                        dataB -
-                                        dataA
-                                    );
-                                }
-                            );
+                                        return (
+                                            dataB -
+                                            dataA
+                                        );
+                                    }
+                                );
 
                             return cliente;
                         }
@@ -1706,12 +2016,16 @@ app.get(
                             a,
                             b
                         ) =>
-                            b.totalRecebido -
-                            a.totalRecebido
+                            b
+                                .totalRecebido -
+                            a
+                                .totalRecebido
                     );
 
             res.json({
-                sucesso: true,
+                sucesso:
+                    true,
+
                 clientes
             });
 
@@ -1724,9 +2038,12 @@ app.get(
             res
                 .status(500)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     origem:
                         "Google Sheets",
+
                     erro:
                         "Não foi possível carregar os dados do Google Sheets."
                 });
@@ -1750,13 +2067,15 @@ app.get(
 
             const empresa =
                 String(
-                    req.query.empresa ||
+                    req.query
+                        .empresa ||
                     ""
                 ).trim();
 
             const anoInformado =
                 String(
-                    req.query.ano ||
+                    req.query
+                        .ano ||
                     ""
                 ).trim();
 
@@ -1782,52 +2101,69 @@ app.get(
 
             if (
                 !anoGrafico &&
-                anos.length > 0
+                anos.length >
+                0
             ) {
                 anoGrafico =
                     anos[0];
             }
 
             const faturadoMes =
-                new Array(12)
-                    .fill(0);
+                new Array(
+                    12
+                )
+                    .fill(
+                        0
+                    );
 
             const recebidoMes =
-                new Array(12)
-                    .fill(0);
+                new Array(
+                    12
+                )
+                    .fill(
+                        0
+                    );
 
             dadosEmpresa.forEach(
                 item => {
                     const emissao =
                         converterTextoParaData(
-                            item.DATA_EMISSAO
+                            item
+                                .DATA_EMISSAO
                         );
 
                     if (
                         emissao &&
-                        emissao.getFullYear() ===
+                        emissao
+                            .getFullYear() ===
                         anoGrafico
                     ) {
                         faturadoMes[
-                            emissao.getMonth()
+                            emissao
+                                .getMonth()
                         ] +=
-                            item.VALOR_NF;
+                            item
+                                .VALOR_NF;
                     }
 
                     const recebimento =
                         converterTextoParaData(
-                            item.DATA_RECEBIMENTO
+                            item
+                                .DATA_RECEBIMENTO
                         );
 
                     if (
                         recebimento &&
-                        recebimento.getFullYear() ===
+                        recebimento
+                            .getFullYear() ===
                         anoGrafico
                     ) {
                         recebidoMes[
-                            recebimento.getMonth()
+                            recebimento
+                                .getMonth()
                         ] +=
-                            item.VALOR_RECEBIDO;
+                            item
+                                .VALOR_RECEBIDO;
                     }
                 }
             );
@@ -1851,14 +2187,21 @@ app.get(
             dadosEmpresa.forEach(
                 item => {
                     recebidoAcumulado +=
-                        item.VALOR_RECEBIDO;
+                        item
+                            .VALOR_RECEBIDO;
+
+                    // Quitadas possuem SALDO = 0,
+                    // portanto não entram aqui.
 
                     if (
-                        item.SALDO > 0
+                        item
+                            .SALDO >
+                        0
                     ) {
                         const vencimento =
                             converterTextoParaData(
-                                item.DATA_VENCIMENTO
+                                item
+                                    .DATA_VENCIMENTO
                             );
 
                         if (
@@ -1867,7 +2210,8 @@ app.get(
                             hoje
                         ) {
                             vencidoAtual +=
-                                item.SALDO;
+                                item
+                                    .SALDO;
                         }
                     }
                 }
@@ -1878,7 +2222,8 @@ app.get(
                 vencidoAtual;
 
             const indiceInadimplencia =
-                baseInadimplencia > 0
+                baseInadimplencia >
+                0
                     ?
                     (
                         vencidoAtual /
@@ -1889,20 +2234,23 @@ app.get(
                     0;
 
             res.json({
-                sucesso: true,
+                sucesso:
+                    true,
 
                 anoGrafico,
 
                 mensal: {
                     faturado:
-                        faturadoMes.map(
-                            arredondarMoeda
-                        ),
+                        faturadoMes
+                            .map(
+                                arredondarMoeda
+                            ),
 
                     recebido:
-                        recebidoMes.map(
-                            arredondarMoeda
-                        )
+                        recebidoMes
+                            .map(
+                                arredondarMoeda
+                            )
                 },
 
                 inadimplencia: {
@@ -1932,9 +2280,12 @@ app.get(
             res
                 .status(500)
                 .json({
-                    sucesso: false,
+                    sucesso:
+                        false,
+
                     origem:
                         "Google Sheets",
+
                     erro:
                         "Não foi possível carregar os dados do Google Sheets."
                 });
