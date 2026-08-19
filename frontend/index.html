@@ -250,12 +250,55 @@
            CARDS
         ===================================================== */
 
+        .cards-wrapper {
+            position: relative;
+        }
+
+        .controle-valores {
+            display: flex;
+            justify-content: flex-end;
+            margin: -10px 2px 10px 0;
+        }
+
+        .btn-visibilidade {
+            width: 36px;
+            height: 36px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: 1px solid #d0d5dd;
+            border-radius: 8px;
+
+            background: white;
+            color: #555;
+
+            cursor: pointer;
+            font-size: 17px;
+            line-height: 1;
+
+            transition:
+                background 0.15s ease,
+                transform 0.15s ease;
+        }
+
+        .btn-visibilidade:hover {
+            background: #f3f4f6;
+            transform: translateY(-1px);
+        }
+
         .cards {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
 
             gap: 15px;
             margin-bottom: 30px;
+        }
+
+        .card .valor.oculto {
+            letter-spacing: 2px;
+            user-select: none;
         }
 
         .card {
@@ -1037,7 +1080,24 @@
 
         <!-- CARDS -->
 
-        <div class="cards">
+        <div class="cards-wrapper">
+
+            <div class="controle-valores">
+
+                <button
+                    class="btn-visibilidade"
+                    id="btnVisibilidadeValores"
+                    type="button"
+                    onclick="alternarVisibilidadeValores()"
+                    title="Ocultar valores dos cards"
+                    aria-label="Ocultar valores dos cards"
+                >
+                    👁
+                </button>
+
+            </div>
+
+            <div class="cards">
 
             <div
                 class="card recebido clicavel"
@@ -1108,6 +1168,8 @@
                 >
                     R$ 0,00
                 </div>
+
+            </div>
 
             </div>
 
@@ -1327,6 +1389,146 @@ let dadosGraficoMensal = {
     faturado: [],
     recebido: []
 };
+
+// =====================================================
+// PRIVACIDADE DOS VALORES DOS CARDS
+// =====================================================
+
+const IDS_VALORES_PRIVADOS = [
+    "totalRecebido",
+    "totalAberto",
+    "totalVencido",
+    "totalAVencer"
+];
+
+let valoresOcultos =
+    sessionStorage.getItem(
+        "gestaoRecebiveisValoresOcultos"
+    ) === "1";
+
+function atualizarValorPrivado(
+    id,
+    valorFormatado
+) {
+
+    const elemento =
+        document.getElementById(
+            id
+        );
+
+    if (!elemento) {
+        return;
+    }
+
+    elemento.dataset.valorReal =
+        valorFormatado;
+
+    if (valoresOcultos) {
+
+        elemento.textContent =
+            "••••••••";
+
+        elemento.classList.add(
+            "oculto"
+        );
+
+    } else {
+
+        elemento.textContent =
+            valorFormatado;
+
+        elemento.classList.remove(
+            "oculto"
+        );
+    }
+}
+
+function aplicarVisibilidadeValores() {
+
+    IDS_VALORES_PRIVADOS.forEach(
+        id => {
+
+            const elemento =
+                document.getElementById(
+                    id
+                );
+
+            if (!elemento) {
+                return;
+            }
+
+            const valorReal =
+                elemento.dataset.valorReal ||
+                elemento.textContent;
+
+            elemento.dataset.valorReal =
+                valorReal;
+
+            if (valoresOcultos) {
+
+                elemento.textContent =
+                    "••••••••";
+
+                elemento.classList.add(
+                    "oculto"
+                );
+
+            } else {
+
+                elemento.textContent =
+                    valorReal;
+
+                elemento.classList.remove(
+                    "oculto"
+                );
+            }
+        }
+    );
+
+    const botao =
+        document.getElementById(
+            "btnVisibilidadeValores"
+        );
+
+    if (botao) {
+
+        botao.textContent =
+            valoresOcultos
+                ?
+                "🙈"
+                :
+                "👁";
+
+        botao.title =
+            valoresOcultos
+                ?
+                "Mostrar valores dos cards"
+                :
+                "Ocultar valores dos cards";
+
+        botao.setAttribute(
+            "aria-label",
+            botao.title
+        );
+    }
+}
+
+function alternarVisibilidadeValores() {
+
+    valoresOcultos =
+        !valoresOcultos;
+
+    sessionStorage.setItem(
+        "gestaoRecebiveisValoresOcultos",
+        valoresOcultos
+            ?
+            "1"
+            :
+            "0"
+    );
+
+    aplicarVisibilidadeValores();
+}
 
 // =====================================================
 // ACESSO
@@ -1821,49 +2023,41 @@ async function carregarResumo() {
     const resultado =
         await resposta.json();
 
-    document
-        .getElementById(
-            "totalRecebido"
+    atualizarValorPrivado(
+        "totalRecebido",
+        moeda(
+            resultado
+                .resumo
+                .totalRecebido
         )
-        .textContent =
-            moeda(
-                resultado
-                    .resumo
-                    .totalRecebido
-            );
+    );
 
-    document
-        .getElementById(
-            "totalAberto"
+    atualizarValorPrivado(
+        "totalAberto",
+        moeda(
+            resultado
+                .resumo
+                .totalEmAberto
         )
-        .textContent =
-            moeda(
-                resultado
-                    .resumo
-                    .totalEmAberto
-            );
+    );
 
-    document
-        .getElementById(
-            "totalVencido"
+    atualizarValorPrivado(
+        "totalVencido",
+        moeda(
+            resultado
+                .resumo
+                .totalVencido
         )
-        .textContent =
-            moeda(
-                resultado
-                    .resumo
-                    .totalVencido
-            );
+    );
 
-    document
-        .getElementById(
-            "totalAVencer"
+    atualizarValorPrivado(
+        "totalAVencer",
+        moeda(
+            resultado
+                .resumo
+                .totalAVencer
         )
-        .textContent =
-            moeda(
-                resultado
-                    .resumo
-                    .totalAVencer
-            );
+    );
 
     const selectEmpresa =
         document
@@ -4318,6 +4512,8 @@ async function iniciarPainel() {
 
     await carregarGraficos();
 }
+
+aplicarVisibilidadeValores();
 
 verificarAcesso();
 
